@@ -1,6 +1,6 @@
-# Nooktown
+# StinkyStudy
 
-A cozy study world. Make a character, decorate your home, visit places, and study with a timer and music.
+A cozy study world. Make a character, decorate your home, visit places, study with a timer, and earn coins for hair, clothes, pets, and furniture.
 
 This site is static HTML, CSS, and JavaScript, so it can run on GitHub Pages.
 

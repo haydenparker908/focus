@@ -526,6 +526,128 @@ input {
   box-shadow: var(--shadow);
 }
 
+.coins {
+  background: #fff4c4;
+  border-radius: 999px;
+  padding: 8px 12px;
+  font-weight: 800;
+  box-shadow: 0 6px 16px rgba(43, 45, 66, 0.08);
+}
+
+.gender-card {
+  text-align: center;
+}
+
+.gender-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.gender-pick {
+  border: 0;
+  background: #fff;
+  border-radius: 28px;
+  padding: 16px;
+  box-shadow: var(--shadow);
+}
+
+.gender-pick strong {
+  display: block;
+  margin-top: 8px;
+  font-size: 1.2rem;
+}
+
+.shop {
+  background: linear-gradient(#ffe4ef, #fff3c9);
+}
+
+.shop-tabs {
+  margin-bottom: 16px;
+}
+
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.shop-card {
+  background: var(--card);
+  border-radius: 22px;
+  padding: 14px;
+  box-shadow: var(--shadow);
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.shop-card p {
+  margin: 0;
+  color: var(--muted);
+  font-weight: 800;
+}
+
+.pet-preview,
+.furn-preview {
+  width: 100%;
+  min-height: 72px;
+  display: grid;
+  place-items: center;
+}
+
+.pet-preview svg,
+.furn-preview svg,
+.room-pet svg,
+.study-pet svg {
+  width: 78px;
+  height: auto;
+}
+
+.room-pet,
+.study-pet {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.room-pet {
+  left: 22%;
+  bottom: 10%;
+}
+
+.study-pet {
+  left: 18%;
+  bottom: 16%;
+}
+
+.swatch.locked {
+  opacity: 0.45;
+}
+
+.swatch.big {
+  width: 48px;
+  height: 48px;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  top: 18px;
+  transform: translateX(-50%);
+  background: #2b2d42;
+  color: white;
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-weight: 800;
+  z-index: 20;
+}
+
+.spread {
+  width: 100%;
+}
+
 @keyframes bob {
   50% {
     transform: translateX(-50%) translateY(-6px);
@@ -534,7 +656,8 @@ input {
 
 @media (max-width: 760px) {
   .creator-layout,
-  .topbar {
+  .topbar,
+  .gender-row {
     grid-template-columns: 1fr;
     display: grid;
   }

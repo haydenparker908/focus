@@ -1,21 +1,29 @@
 import {
   ACCESSORIES,
+  BOTTOMS,
   CLOTH_COLORS,
+  DRESSES,
   FLOORS,
   FURNITURE,
   HAIR_COLORS,
   HAIR_STYLES,
   MUSIC,
+  PETS,
   PLACES,
   SAVE_KEY,
   SKINS,
   TIMER_PRESETS,
+  TOPS,
   WALLS,
+  defaultOwned,
   defaultState,
+  floorColor,
+  wallColor,
 } from "./data.js";
 import { characterSVG } from "./character.js";
 import { furnitureSVG } from "./furniture.js";
-import { currentMusic, setMusic, stopMusic } from "./audio.js";
+import { petSVG } from "./pets.js";
+import { setMusic, stopMusic } from "./audio.js";
 
 const app = document.querySelector("#app");
 
@@ -23,22 +31,42 @@ let state = loadState();
 let decorate = false;
 let selectedFurniture = null;
 let drag = null;
+let toast = "";
 let session = {
   running: false,
   remaining: 25 * 60,
   total: 25 * 60,
   interval: null,
   music: "lofi",
+  studiedSeconds: 0,
+  coinsEarned: 0,
 };
 
 function loadState() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return defaultState();
-    return { ...defaultState(), ...JSON.parse(raw) };
+    const parsed = JSON.parse(raw);
+    const base = defaultState();
+    return {
+      ...base,
+      ...parsed,
+      look: { ...base.look, ...parsed.look },
+      home: { ...base.home, ...parsed.home },
+      owned: mergeOwned(parsed.owned),
+    };
   } catch {
     return defaultState();
   }
+}
+
+function mergeOwned(parsedOwned = {}) {
+  const base = defaultOwned();
+  const merged = { ...base };
+  Object.keys(base).forEach((key) => {
+    merged[key] = [...new Set([...(base[key] || []), ...(parsedOwned[key] || [])])];
+  });
+  return merged;
 }
 
 function saveState() {
@@ -46,10 +74,14 @@ function saveState() {
     SAVE_KEY,
     JSON.stringify({
       created: state.created,
+      coins: state.coins,
       look: state.look,
       home: state.home,
-      screen: state.screen === "creator" ? "home" : state.screen,
+      owned: state.owned,
+      pet: state.pet,
+      screen: state.screen === "gender" || state.screen === "creator" ? "home" : state.screen,
       place: state.place,
+      shopTab: state.shopTab,
     })
   );
 }
@@ -64,6 +96,26 @@ function formatTime(total) {
   return `${m}:${s}`;
 }
 
+function owns(group, id) {
+  return state.owned[group]?.includes(id);
+}
+
+function showToast(message) {
+  toast = message;
+  render();
+  setTimeout(() => {
+    if (toast === message) {
+      toast = "";
+      const node = document.querySelector(".toast");
+      if (node) node.remove();
+    }
+  }, 1800);
+}
+
+function coinBadge() {
+  return `<div class="coins">🪙 ${state.coins}</div>`;
+}
+
 function swatches(colors, current, key) {
   return colors
     .map(
@@ -73,8 +125,9 @@ function swatches(colors, current, key) {
     .join("");
 }
 
-function chips(items, current, key) {
+function chips(items, current, key, ownedGroup) {
   return items
+    .filter((item) => !ownedGroup || owns(ownedGroup, item.id) || item.price === 0)
     .map(
       (item) =>
         `<button class="chip ${item.id === current ? "on" : ""}" data-chip="${key}" data-id="${item.id}">${item.label}</button>`
@@ -83,23 +136,54 @@ function chips(items, current, key) {
 }
 
 function nav() {
-  if (!state.created || state.screen === "creator") return "";
+  if (!state.created || state.screen === "gender" || state.screen === "creator") return "";
   return `
     <nav class="bottom-nav">
       <button data-go="home" class="${state.screen === "home" ? "on" : ""}">Home</button>
       <button data-go="world" class="${state.screen === "world" ? "on" : ""}">World</button>
+      <button data-go="shop" class="${state.screen === "shop" ? "on" : ""}">Shop</button>
       <button data-go="me" class="${state.screen === "me" ? "on" : ""}">Me</button>
     </nav>
   `;
 }
 
+function genderScreen() {
+  return `
+    <section class="screen creator">
+      <div class="panel creator-card gender-card">
+        <p class="eyebrow">Welcome to StinkyStudy</p>
+        <h1>Is your character a boy or a girl?</h1>
+        <div class="gender-row">
+          <button class="gender-pick" data-gender="girl">
+            ${characterSVG({ ...state.look, gender: "girl", hair: "puffs", accessory: "bow" }, "stand")}
+            <strong>Girl</strong>
+          </button>
+          <button class="gender-pick" data-gender="boy">
+            ${characterSVG({ ...state.look, gender: "boy", hair: "short", accessory: "none" }, "stand")}
+            <strong>Boy</strong>
+          </button>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
 function creatorScreen(isEdit = false) {
   const look = state.look;
+  const hairItems = isEdit ? HAIR_STYLES.filter((item) => owns("hair", item.id)) : HAIR_STYLES.filter((item) => item.price === 0);
+  const accessoryItems = isEdit
+    ? ACCESSORIES.filter((item) => owns("accessories", item.id))
+    : ACCESSORIES.filter((item) => item.price === 0);
   return `
     <section class="screen creator">
       <div class="panel creator-card">
-        <p class="eyebrow">${isEdit ? "Your look" : "Welcome to Nooktown"}</p>
-        <h1>${isEdit ? "Change your character" : "Make your character"}</h1>
+        <div class="top-actions spread">
+          <div>
+            <p class="eyebrow">${isEdit ? "Your look" : "Welcome to StinkyStudy"}</p>
+            <h1>${isEdit ? "Change your character" : "Make your character"}</h1>
+          </div>
+          ${isEdit ? coinBadge() : ""}
+        </div>
         <div class="creator-layout">
           <div class="preview-wrap">${characterSVG(look, "stand")}</div>
           <div class="controls">
@@ -112,23 +196,53 @@ function creatorScreen(isEdit = false) {
             </div>
             <div>
               <p class="label">Hair</p>
-              <div class="row">${chips(HAIR_STYLES, look.hair, "hair")}</div>
+              <div class="row">${hairItems
+                .map(
+                  (item) =>
+                    `<button class="chip ${item.id === look.hair ? "on" : ""}" data-chip="hair" data-id="${item.id}">${item.label}</button>`
+                )
+                .join("")}</div>
               <div class="row">${swatches(HAIR_COLORS, look.hairColor, "hairColor")}</div>
             </div>
-            <div>
-              <p class="label">Shirt</p>
-              <div class="row">${swatches(CLOTH_COLORS, look.shirt, "shirt")}</div>
-            </div>
-            <div>
-              <p class="label">Pants</p>
-              <div class="row">${swatches(CLOTH_COLORS, look.pants, "pants")}</div>
-            </div>
+            ${
+              isEdit
+                ? `<div>
+                    <p class="label">Tops</p>
+                    <div class="row">${chips(TOPS, look.top, "top", "tops")}</div>
+                    <div class="row">${swatches(CLOTH_COLORS, look.topColor, "topColor")}</div>
+                    <p class="label">Bottoms</p>
+                    <div class="row">${chips(BOTTOMS, look.bottom, "bottom", "bottoms")}</div>
+                    <div class="row">${swatches(CLOTH_COLORS, look.bottomColor, "bottomColor")}</div>
+                    ${
+                      DRESSES.some((item) => owns("dresses", item.id))
+                        ? `<p class="label">Dresses</p><div class="row"><button class="chip ${!look.dress ? "on" : ""}" data-chip="dress" data-id="">None</button>${chips(
+                            DRESSES,
+                            look.dress,
+                            "dress",
+                            "dresses"
+                          )}</div>`
+                        : ""
+                    }
+                  </div>`
+                : `<div>
+                    <p class="label">Shirt</p>
+                    <div class="row">${swatches(CLOTH_COLORS, look.topColor, "topColor")}</div>
+                    <p class="label">Pants</p>
+                    <div class="row">${swatches(CLOTH_COLORS, look.bottomColor, "bottomColor")}</div>
+                  </div>`
+            }
             <div>
               <p class="label">Accessory</p>
-              <div class="row">${chips(ACCESSORIES, look.accessory, "accessory")}</div>
+              <div class="row">${accessoryItems
+                .map(
+                  (item) =>
+                    `<button class="chip ${item.id === look.accessory ? "on" : ""}" data-chip="accessory" data-id="${item.id}">${item.label}</button>`
+                )
+                .join("")}</div>
             </div>
+            ${isEdit ? `<p class="hint">Buy more hair, clothes, and pets in the Shop.</p>` : ""}
             <button class="primary" data-action="${isEdit ? "save-look" : "start"}">${
-              isEdit ? "Save look" : "Move into Nooktown"
+              isEdit ? "Save look" : "Start studying"
             }</button>
           </div>
         </div>
@@ -154,6 +268,7 @@ function furnitureLayer() {
 }
 
 function homeScreen() {
+  const ownedFurniture = FURNITURE.filter((item) => owns("furniture", item.id));
   return `
     <section class="screen home">
       <header class="topbar">
@@ -162,31 +277,43 @@ function homeScreen() {
           <h1>${state.look.name || "Friend"}'s room</h1>
         </div>
         <div class="top-actions">
+          ${coinBadge()}
           <button class="ghost" data-action="toggle-decorate">${decorate ? "Done" : "Decorate"}</button>
           <button class="primary" data-action="study-here">Study here</button>
         </div>
       </header>
-      <div class="room" style="--wall:${state.home.wall}; --floor:${state.home.floor};">
+      <div class="room" style="--wall:${wallColor(state.home.wall)}; --floor:${floorColor(state.home.floor)};">
         <div class="room-wall"></div>
         <div class="room-floor"></div>
         ${furnitureLayer()}
+        ${state.pet ? `<div class="room-pet">${petSVG(state.pet)}</div>` : ""}
         <div class="room-character">${characterSVG(state.look, "stand")}</div>
       </div>
       ${
         decorate
           ? `<div class="decorate-tray">
               <p class="label">Walls</p>
-              <div class="row">${swatches(WALLS, state.home.wall, "wall")}</div>
-              <p class="label">Floors</p>
-              <div class="row">${swatches(FLOORS, state.home.floor, "floor")}</div>
-              <p class="label">Add furniture</p>
-              <div class="row">${FURNITURE.map(
-                (item) => `<button class="chip" data-add="${item.id}">${item.label}</button>`
+              <div class="row">${WALLS.map(
+                (item) =>
+                  `<button class="swatch ${item.id === state.home.wall ? "on" : ""} ${owns("walls", item.id) ? "" : "locked"}" data-house="wall" data-id="${item.id}" style="background:${item.color}" title="${
+                    owns("walls", item.id) ? item.id : `${item.price} coins`
+                  }"></button>`
               ).join("")}</div>
-              <p class="hint">Drag furniture to move it. Tap a piece, then Remove, to put it away.</p>
+              <p class="label">Floors</p>
+              <div class="row">${FLOORS.map(
+                (item) =>
+                  `<button class="swatch ${item.id === state.home.floor ? "on" : ""} ${owns("floors", item.id) ? "" : "locked"}" data-house="floor" data-id="${item.id}" style="background:${item.color}" title="${
+                    owns("floors", item.id) ? item.id : `${item.price} coins`
+                  }"></button>`
+              ).join("")}</div>
+              <p class="label">Add furniture you own</p>
+              <div class="row">${ownedFurniture
+                .map((item) => `<button class="chip" data-add="${item.id}">${item.label}</button>`)
+                .join("")}</div>
+              <p class="hint">Locked colors and new furniture are in the Shop. Drag furniture to move it.</p>
               <button class="ghost" data-action="remove-furniture" ${selectedFurniture ? "" : "disabled"}>Remove selected</button>
             </div>`
-          : `<p class="hint center">Decorate your room, then tap Study here or visit the world.</p>`
+          : `<p class="hint center">Study to earn 10 coins every minute, then shop for hair, clothes, pets, and furniture.</p>`
       }
       ${nav()}
     </section>
@@ -198,9 +325,10 @@ function worldScreen() {
     <section class="screen world">
       <header class="topbar">
         <div>
-          <p class="eyebrow">Nooktown</p>
+          <p class="eyebrow">StinkyStudy</p>
           <h1>Where do you want to go?</h1>
         </div>
+        ${coinBadge()}
       </header>
       <div class="map">
         <div class="sun"></div>
@@ -224,6 +352,109 @@ function worldScreen() {
   `;
 }
 
+function shopCard(item, group, preview = "") {
+  const owned = owns(group, item.id);
+  return `
+    <article class="shop-card">
+      ${preview}
+      <strong>${item.label}</strong>
+      <p>${owned ? "Owned" : `${item.price} coins`}</p>
+      <button class="${owned ? "ghost" : "primary"}" data-buy="${group}" data-id="${item.id}" ${owned ? "disabled" : ""}>
+        ${owned ? "Owned" : "Buy"}
+      </button>
+    </article>
+  `;
+}
+
+function shopScreen() {
+  const tabs = [
+    ["hair", "Hair"],
+    ["clothes", "Clothes"],
+    ["pets", "Pets"],
+    ["furniture", "Furniture"],
+    ["house", "House"],
+  ];
+  let body = "";
+  if (state.shopTab === "hair") {
+    body = HAIR_STYLES.filter((item) => item.price > 0)
+      .map((item) => shopCard(item, "hair"))
+      .join("");
+  } else if (state.shopTab === "clothes") {
+    body = [
+      ...TOPS.filter((item) => item.price > 0).map((item) => shopCard(item, "tops")),
+      ...BOTTOMS.filter((item) => item.price > 0).map((item) => shopCard(item, "bottoms")),
+      ...DRESSES.map((item) => shopCard(item, "dresses")),
+      ...ACCESSORIES.filter((item) => item.price > 0).map((item) => shopCard(item, "accessories")),
+    ].join("");
+  } else if (state.shopTab === "pets") {
+    body = PETS.map(
+      (item) => `
+        <article class="shop-card">
+          <div class="pet-preview">${petSVG(item.id)}</div>
+          <strong>${item.label}</strong>
+          <p>${owns("pets", item.id) ? "Owned" : `${item.price} coins`}</p>
+          ${
+            owns("pets", item.id)
+              ? `<button class="ghost" data-pet="${item.id}">${state.pet === item.id ? "With you" : "Bring along"}</button>`
+              : `<button class="primary" data-buy="pets" data-id="${item.id}">Buy</button>`
+          }
+        </article>
+      `
+    ).join("");
+  } else if (state.shopTab === "furniture") {
+    body = FURNITURE.filter((item) => item.price > 0)
+      .map((item) => shopCard(item, "furniture", `<div class="furn-preview">${furnitureSVG(item.id)}</div>`))
+      .join("");
+  } else {
+    body = [
+      ...WALLS.filter((item) => item.price > 0).map(
+        (item) => `
+          <article class="shop-card">
+            <div class="swatch big" style="background:${item.color}"></div>
+            <strong>Wall paint</strong>
+            <p>${owns("walls", item.id) ? "Owned" : `${item.price} coins`}</p>
+            <button class="${owns("walls", item.id) ? "ghost" : "primary"}" data-buy="walls" data-id="${item.id}" ${
+              owns("walls", item.id) ? "disabled" : ""
+            }>${owns("walls", item.id) ? "Owned" : "Buy"}</button>
+          </article>`
+      ),
+      ...FLOORS.filter((item) => item.price > 0).map(
+        (item) => `
+          <article class="shop-card">
+            <div class="swatch big" style="background:${item.color}"></div>
+            <strong>Floor</strong>
+            <p>${owns("floors", item.id) ? "Owned" : `${item.price} coins`}</p>
+            <button class="${owns("floors", item.id) ? "ghost" : "primary"}" data-buy="floors" data-id="${item.id}" ${
+              owns("floors", item.id) ? "disabled" : ""
+            }>${owns("floors", item.id) ? "Owned" : "Buy"}</button>
+          </article>`
+      ),
+    ].join("");
+  }
+
+  return `
+    <section class="screen shop">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Shop</p>
+          <h1>Spend your study coins</h1>
+        </div>
+        ${coinBadge()}
+      </header>
+      <div class="row shop-tabs">
+        ${tabs
+          .map(
+            ([id, label]) =>
+              `<button class="chip ${state.shopTab === id ? "on" : ""}" data-shop-tab="${id}">${label}</button>`
+          )
+          .join("")}
+      </div>
+      <div class="shop-grid">${body}</div>
+      ${nav()}
+    </section>
+  `;
+}
+
 function studyScreen() {
   const place = placeById(state.place);
   const studying = session.running;
@@ -234,17 +465,22 @@ function studyScreen() {
           <p class="eyebrow">${place.name}</p>
           <h1>${studying ? "You're studying" : "Ready to focus?"}</h1>
         </div>
-        <button class="ghost" data-go="world">Leave</button>
+        <div class="top-actions">
+          ${coinBadge()}
+          <button class="ghost" data-go="world">Leave</button>
+        </div>
       </header>
       <div class="study-scene">
         <div class="scene-art"></div>
         <div class="study-desk"></div>
+        ${state.pet ? `<div class="study-pet">${petSVG(state.pet)}</div>` : ""}
         <div class="study-character ${studying ? "studying" : ""}">
           ${characterSVG(state.look, studying ? "study" : "sit")}
         </div>
       </div>
       <div class="study-panel panel">
         <div class="timer">${formatTime(session.remaining)}</div>
+        <p class="hint center">Every minute you study earns 10 coins. This session: ${session.coinsEarned}</p>
         <div class="row">
           ${TIMER_PRESETS.map(
             (mins) =>
@@ -271,21 +507,75 @@ function studyScreen() {
 }
 
 function render() {
-  if (!state.created || state.screen === "creator") {
-    app.innerHTML = creatorScreen(false);
+  let html = "";
+  if (!state.created && (!state.look.gender || state.screen === "gender")) {
+    html = genderScreen();
+  } else if (!state.created || state.screen === "creator") {
+    html = creatorScreen(false);
   } else if (state.screen === "me") {
-    app.innerHTML = creatorScreen(true) + nav();
+    html = creatorScreen(true) + nav();
   } else if (state.screen === "world") {
-    app.innerHTML = worldScreen();
+    html = worldScreen();
+  } else if (state.screen === "shop") {
+    html = shopScreen();
   } else if (state.screen === "study") {
-    app.innerHTML = studyScreen();
+    html = studyScreen();
   } else {
-    app.innerHTML = homeScreen();
+    html = homeScreen();
   }
+  app.innerHTML = html + (toast ? `<div class="toast">${toast}</div>` : "");
   bind();
 }
 
+function buyItem(group, id) {
+  const catalogs = {
+    hair: HAIR_STYLES,
+    tops: TOPS,
+    bottoms: BOTTOMS,
+    dresses: DRESSES,
+    accessories: ACCESSORIES,
+    pets: PETS,
+    furniture: FURNITURE,
+    walls: WALLS,
+    floors: FLOORS,
+  };
+  const item = catalogs[group].find((entry) => entry.id === id);
+  if (!item || owns(group, id)) return;
+  if (state.coins < item.price) {
+    showToast("Not enough coins yet. Keep studying!");
+    return;
+  }
+  state.coins -= item.price;
+  state.owned[group].push(id);
+  if (group === "pets") state.pet = id;
+  if (group === "hair") state.look.hair = id;
+  if (group === "tops") {
+    state.look.top = id;
+    state.look.dress = "";
+  }
+  if (group === "bottoms") {
+    state.look.bottom = id;
+    state.look.dress = "";
+  }
+  if (group === "dresses") state.look.dress = id;
+  if (group === "accessories") state.look.accessory = id;
+  saveState();
+  showToast(`You got ${item.label || "a new house color"}!`);
+}
+
 function bind() {
+  app.querySelectorAll("[data-gender]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const gender = button.dataset.gender;
+      state.look.gender = gender;
+      state.look.hair = gender === "girl" ? "puffs" : "short";
+      state.look.accessory = gender === "girl" ? "bow" : "none";
+      state.screen = "creator";
+      saveState();
+      render();
+    });
+  });
+
   app.querySelectorAll("[data-go]").forEach((button) => {
     button.addEventListener("click", () => {
       const next = button.dataset.go;
@@ -299,10 +589,7 @@ function bind() {
 
   app.querySelectorAll("[data-swatch]").forEach((button) => {
     button.addEventListener("click", () => {
-      const key = button.dataset.swatch;
-      const color = button.dataset.color;
-      if (key === "wall" || key === "floor") state.home[key] = color;
-      else state.look[key] = color;
+      state.look[button.dataset.swatch] = button.dataset.color;
       saveState();
       render();
     });
@@ -310,7 +597,44 @@ function bind() {
 
   app.querySelectorAll("[data-chip]").forEach((button) => {
     button.addEventListener("click", () => {
-      state.look[button.dataset.chip] = button.dataset.id;
+      const key = button.dataset.chip;
+      state.look[key] = button.dataset.id;
+      if (key === "top" || key === "bottom") state.look.dress = "";
+      saveState();
+      render();
+    });
+  });
+
+  app.querySelectorAll("[data-house]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const kind = button.dataset.house;
+      const id = button.dataset.id;
+      const group = kind === "wall" ? "walls" : "floors";
+      if (!owns(group, id)) {
+        showToast("Buy this color in the Shop first.");
+        return;
+      }
+      state.home[kind] = id;
+      saveState();
+      render();
+    });
+  });
+
+  app.querySelectorAll("[data-shop-tab]").forEach((button) => {
+    button.addEventListener("click", () => {
+      state.shopTab = button.dataset.shopTab;
+      saveState();
+      render();
+    });
+  });
+
+  app.querySelectorAll("[data-buy]").forEach((button) => {
+    button.addEventListener("click", () => buyItem(button.dataset.buy, button.dataset.id));
+  });
+
+  app.querySelectorAll("[data-pet]").forEach((button) => {
+    button.addEventListener("click", () => {
+      state.pet = state.pet === button.dataset.pet ? "" : button.dataset.pet;
       saveState();
       render();
     });
@@ -448,6 +772,16 @@ function bind() {
     await setMusic(session.music);
     session.interval = setInterval(() => {
       session.remaining -= 1;
+      session.studiedSeconds += 1;
+      if (session.studiedSeconds % 60 === 0) {
+        state.coins += 10;
+        session.coinsEarned += 10;
+        saveState();
+        const coins = app.querySelector(".coins");
+        if (coins) coins.textContent = `🪙 ${state.coins}`;
+        const hint = app.querySelector(".study-panel .hint");
+        if (hint) hint.textContent = `Every minute you study earns 10 coins. This session: ${session.coinsEarned}`;
+      }
       const timer = app.querySelector(".timer");
       if (timer) timer.textContent = formatTime(session.remaining);
       if (session.remaining <= 0) finishSession();
@@ -457,6 +791,8 @@ function bind() {
 
   app.querySelector("[data-action='reset-timer']")?.addEventListener("click", () => {
     stopSession(true);
+    session.studiedSeconds = 0;
+    session.coinsEarned = 0;
     render();
   });
 }
@@ -467,6 +803,8 @@ function enterPlace(id) {
   decorate = false;
   session.music = placeById(id).music;
   stopSession(true);
+  session.studiedSeconds = 0;
+  session.coinsEarned = 0;
   saveState();
   render();
 }
@@ -484,9 +822,12 @@ function stopSession(resetTime) {
 }
 
 function finishSession() {
+  const earned = session.coinsEarned;
   stopSession(true);
+  session.studiedSeconds = 0;
+  session.coinsEarned = 0;
   render();
-  alert("Nice work! Your study session is done.");
+  alert(`Nice work! Your study session is done. You earned ${earned} coins.`);
 }
 
 render();

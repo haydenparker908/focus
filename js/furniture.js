@@ -20,5 +20,17 @@ export function furnitureSVG(type) {
   if (type === "chair") {
     return `<svg viewBox="0 0 70 78"><rect x="16" y="8" width="38" height="28" rx="10" fill="#4C6FFF"/><rect x="12" y="34" width="46" height="16" rx="8" fill="#7B93FF"/><rect x="16" y="50" width="8" height="22" rx="3" fill="#2B2D42"/><rect x="46" y="50" width="8" height="22" rx="3" fill="#2B2D42"/></svg>`;
   }
+  if (type === "sofa") {
+    return `<svg viewBox="0 0 160 90"><rect x="10" y="28" width="140" height="46" rx="18" fill="#FF8FB3"/><rect x="18" y="18" width="54" height="28" rx="12" fill="#FFD6E8"/><rect x="88" y="18" width="54" height="28" rx="12" fill="#FFD6E8"/><rect x="16" y="70" width="12" height="14" rx="4" fill="#C68642"/><rect x="132" y="70" width="12" height="14" rx="4" fill="#C68642"/></svg>`;
+  }
+  if (type === "teddy") {
+    return `<svg viewBox="0 0 70 80"><circle cx="22" cy="22" r="10" fill="#C68642"/><circle cx="48" cy="22" r="10" fill="#C68642"/><circle cx="35" cy="34" r="18" fill="#E0AC69"/><ellipse cx="35" cy="60" rx="18" ry="16" fill="#E0AC69"/><circle cx="29" cy="32" r="2.5" fill="#2B2D42"/><circle cx="41" cy="32" r="2.5" fill="#2B2D42"/><ellipse cx="35" cy="38" rx="4" ry="3" fill="#8D5524"/></svg>`;
+  }
+  if (type === "tv") {
+    return `<svg viewBox="0 0 110 86"><rect x="8" y="8" width="94" height="58" rx="10" fill="#2B2D42"/><rect x="16" y="16" width="78" height="42" rx="6" fill="#8ED8FF"/><rect x="46" y="66" width="18" height="10" fill="#6B6F8A"/><rect x="34" y="74" width="42" height="8" rx="3" fill="#2B2D42"/></svg>`;
+  }
+  if (type === "beanbag") {
+    return `<svg viewBox="0 0 100 78"><ellipse cx="50" cy="46" rx="42" ry="26" fill="#9B5DE5"/><ellipse cx="50" cy="38" rx="28" ry="16" fill="#C9A0FF"/></svg>`;
+  }
   return `<svg viewBox="0 0 110 90"><rect x="8" y="8" width="94" height="74" rx="12" fill="#8ED8FF"/><rect x="16" y="16" width="78" height="58" rx="8" fill="#DDF6FF"/><path d="M16 46 H94" stroke="#fff" stroke-width="4"/><path d="M55 16 V74" stroke="#fff" stroke-width="4"/></svg>`;
 }
