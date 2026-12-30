@@ -19,11 +19,11 @@ import {
   defaultState,
   floorColor,
   wallColor,
-} from "./data.js?v=20261229";
-import { characterSVG } from "./character.js?v=20261229";
-import { furnitureSVG } from "./furniture.js?v=20261229";
-import { petSVG } from "./pets.js?v=20261229";
-import { setMusic, stopMusic } from "./audio.js?v=20261229";
+} from "./data.js?v=toca9";
+import { characterSVG } from "./character.js?v=toca9";
+import { furnitureSVG } from "./furniture.js?v=toca9";
+import { petSVG } from "./pets.js?v=toca9";
+import { setMusic, stopMusic } from "./audio.js?v=toca9";
 
 const app = document.querySelector("#app");
 
