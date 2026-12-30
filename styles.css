@@ -34,7 +34,7 @@ button {
 }
 
 .screen {
-  padding: 20px 20px 108px;
+  padding: 20px 20px 128px;
 }
 
 .topbar,
@@ -168,7 +168,7 @@ h1 {
 }
 
 .character-svg {
-  width: 214px;
+  width: 228px;
   height: auto;
 }
 
@@ -201,7 +201,7 @@ input {
 
 .room {
   position: relative;
-  height: min(62vh, 560px);
+  height: min(48vh, 460px);
   border-radius: 32px;
   overflow: hidden;
   box-shadow: var(--shadow);
@@ -259,6 +259,45 @@ input {
   bottom: 8%;
   z-index: 3;
   pointer-events: none;
+}
+
+.room-character .character-svg {
+  width: 148px;
+}
+
+.room-character.jumping {
+  animation: trampoline-jump 0.72s ease-in-out 3;
+}
+
+.furniture.trampoline.bounce svg {
+  animation: trampoline-squish 0.72s ease-in-out 3;
+  transform-origin: center bottom;
+}
+
+@keyframes trampoline-jump {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  38% {
+    transform: translateY(-52px);
+  }
+  62% {
+    transform: translateY(-18px);
+  }
+}
+
+@keyframes trampoline-squish {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  18% {
+    transform: scaleY(0.82);
+  }
+  42% {
+    transform: scaleY(1.08);
+  }
 }
 
 .decorate-tray {
@@ -601,15 +640,61 @@ input {
 .furn-preview svg,
 .room-pet svg,
 .study-pet svg {
-  width: 78px;
+  width: 86px;
   height: auto;
 }
 
 .room-pet,
 .study-pet {
   position: absolute;
-  z-index: 3;
+  z-index: 4;
   pointer-events: none;
+}
+
+.need-bubble {
+  pointer-events: auto;
+  border: 0;
+  background: #fff;
+  color: #2b2d42;
+  border-radius: 16px;
+  padding: 4px 8px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  box-shadow: var(--shadow);
+}
+
+.room-tabs,
+.care-panel {
+  margin: 0 0 12px;
+}
+
+.care-panel {
+  padding: 14px 16px;
+}
+
+.companion {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.pet-badge {
+  background: #fffaf3;
+  color: #2b2d42;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  box-shadow: var(--shadow);
+}
+
+.shop-note {
+  grid-column: 1 / -1;
+  margin: 0 0 4px;
+}
+
+.egg-card {
+  background: #fff6d8;
 }
 
 .room-pet {
@@ -695,7 +780,7 @@ input {
   .room,
   .map,
   .study-scene {
-    height: 52vh;
+    height: 42vh;
   }
 
   .furniture {

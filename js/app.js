@@ -3,27 +3,35 @@ import {
   BOTTOMS,
   CLOTH_COLORS,
   DRESSES,
+  EGGS,
   FLOORS,
   FURNITURE,
   HAIR_COLORS,
   HAIR_STYLES,
   MUSIC,
   PETS,
+  PET_NEEDS,
   PLACES,
+  ROOMS,
   SAVE_KEY,
   SKINS,
   TIMER_PRESETS,
   TOPS,
   WALLS,
+  defaultHome,
+  defaultNeeds,
   defaultOwned,
   defaultState,
+  eggForRarity,
   floorColor,
+  hatchPetId,
+  petLevelFromSeconds,
   wallColor,
-} from "./data.js?v=toca9";
-import { characterSVG } from "./character.js?v=toca9";
-import { furnitureSVG } from "./furniture.js?v=toca9";
-import { petSVG } from "./pets.js?v=toca9";
-import { setMusic, stopMusic } from "./audio.js?v=toca9";
+} from "./data.js?v=toca23";
+import { characterSVG } from "./character.js?v=toca23";
+import { furnitureSVG } from "./furniture.js?v=toca23";
+import { eggSVG, petSVG } from "./pets.js?v=toca23";
+import { setMusic, stopMusic } from "./audio.js?v=toca23";
 
 const app = document.querySelector("#app");
 
@@ -42,6 +50,7 @@ let session = {
   studiedSeconds: 0,
   coinsEarned: 0,
 };
+let needTimer = null;
 
 function loadState() {
   try {
@@ -49,12 +58,29 @@ function loadState() {
     if (!raw) return defaultState();
     const parsed = JSON.parse(raw);
     const base = defaultState();
+    const owned = mergeOwned(parsed.owned);
+    owned.hair = owned.hair.filter((id) => HAIR_STYLES.some((item) => item.id === id));
+    if (!parsed.hairPaidV1) {
+      owned.hair = owned.hair.filter((id) => id !== "pixie" && id !== "shoulder");
+    }
+    const look = { ...base.look, ...parsed.look };
+    if (!owned.hair.includes(look.hair)) {
+      look.hair = look.gender === "boy" ? "short" : "puffs";
+    }
+    const petProgress = { ...(parsed.petProgress || {}) };
+    (owned.pets || []).forEach((id) => {
+      petProgress[id] = normalizeProgress(petProgress[id]);
+    });
     return {
       ...base,
       ...parsed,
-      look: { ...base.look, ...parsed.look },
-      home: { ...base.home, ...parsed.home },
-      owned: mergeOwned(parsed.owned),
+      look,
+      home: migrateHome(parsed.home, base.home),
+      owned,
+      petProgress,
+      egg: parsed.egg || null,
+      lastNeedTick: parsed.lastNeedTick || Date.now(),
+      hairPaidV1: true,
     };
   } catch {
     return defaultState();
@@ -70,6 +96,25 @@ function mergeOwned(parsedOwned = {}) {
   return merged;
 }
 
+function bounceOnTrampoline(item, trampoline) {
+  const character = app.querySelector(".room-character");
+  const room = app.querySelector(".room");
+  if (!character || !trampoline || !room) return;
+  const roomRect = room.getBoundingClientRect();
+  const trampRect = trampoline.getBoundingClientRect();
+  const charRect = character.getBoundingClientRect();
+  const left = ((trampRect.left + trampRect.width / 2 - charRect.width / 2 - roomRect.left) / roomRect.width) * 100;
+  const bottom = ((roomRect.bottom - (trampRect.top + trampRect.height * 0.42)) / roomRect.height) * 100;
+  character.style.left = `${Math.max(0, Math.min(68, left))}%`;
+  character.style.top = "auto";
+  character.style.bottom = `${Math.max(6, Math.min(42, bottom))}%`;
+  character.classList.remove("jumping");
+  trampoline.classList.remove("bounce");
+  void character.offsetWidth;
+  character.classList.add("jumping");
+  trampoline.classList.add("bounce");
+}
+
 function saveState() {
   localStorage.setItem(
     SAVE_KEY,
@@ -79,7 +124,12 @@ function saveState() {
       look: state.look,
       home: state.home,
       owned: state.owned,
+      hairPaidV1: true,
       pet: state.pet,
+      egg: state.egg,
+      followEgg: state.followEgg,
+      petProgress: state.petProgress,
+      lastNeedTick: state.lastNeedTick || Date.now(),
       screen: state.screen === "gender" || state.screen === "creator" ? "home" : state.screen,
       place: state.place,
       shopTab: state.shopTab,
@@ -99,6 +149,160 @@ function formatTime(total) {
 
 function owns(group, id) {
   return state.owned[group]?.includes(id);
+}
+
+function normalizeProgress(progress = {}) {
+  return {
+    studiedSeconds: progress.studiedSeconds || 0,
+    gifts: progress.gifts || [],
+    needs: { ...defaultNeeds(), ...(progress.needs || {}) },
+  };
+}
+
+function migrateHome(parsedHome, baseHome) {
+  const home = defaultHome();
+  if (parsedHome?.rooms) {
+    home.currentRoom = parsedHome.currentRoom || "bedroom";
+    ROOMS.forEach((room) => {
+      home.rooms[room.id] = {
+        ...home.rooms[room.id],
+        ...(parsedHome.rooms[room.id] || {}),
+        furniture: parsedHome.rooms[room.id]?.furniture || home.rooms[room.id].furniture,
+      };
+    });
+    return home;
+  }
+  if (parsedHome) {
+    home.rooms.bedroom = {
+      wall: parsedHome.wall || home.rooms.bedroom.wall,
+      floor: parsedHome.floor || home.rooms.bedroom.floor,
+      furniture: parsedHome.furniture || home.rooms.bedroom.furniture,
+    };
+  }
+  return home;
+}
+
+function currentRoom() {
+  const id = state.home.currentRoom || "bedroom";
+  if (!state.home.rooms?.[id]) state.home = migrateHome(state.home, defaultHome());
+  return state.home.rooms[state.home.currentRoom || "bedroom"];
+}
+
+function petProgress(id) {
+  state.petProgress[id] = normalizeProgress(state.petProgress[id]);
+  return state.petProgress[id];
+}
+
+function readyNeed(petId = state.pet) {
+  if (!petId) return null;
+  const needs = petProgress(petId).needs;
+  return PET_NEEDS.filter((need) => needs[need.id] >= 100).sort((a, b) => needs[b.id] - needs[a.id])[0] || null;
+}
+
+function tickNeeds() {
+  if (!state.pet || (state.egg && state.followEgg)) return false;
+  const now = Date.now();
+  const last = state.lastNeedTick || now;
+  const steps = Math.min(12, Math.floor((now - last) / 10000));
+  if (steps <= 0) return false;
+  const progress = petProgress(state.pet);
+  let becameReady = false;
+  PET_NEEDS.forEach((need) => {
+    const before = progress.needs[need.id] || 0;
+    progress.needs[need.id] = Math.min(100, before + need.rate * steps);
+    if (before < 100 && progress.needs[need.id] >= 100) becameReady = true;
+  });
+  state.lastNeedTick = last + steps * 10000;
+  saveState();
+  return becameReady;
+}
+
+function careForNeed(needId) {
+  const need = PET_NEEDS.find((item) => item.id === needId);
+  if (!need || !state.pet) return;
+  const progress = petProgress(state.pet);
+  if ((progress.needs[need.id] || 0) < 100) {
+    showToast(`${PETS.find((item) => item.id === state.pet)?.label || "Your pet"} does not need that yet.`);
+    return;
+  }
+  const roomId = state.screen === "home" ? state.home.currentRoom : "";
+  if (roomId !== need.room) {
+    const room = ROOMS.find((item) => item.id === need.room);
+    showToast(`Take your pet to the ${room?.label || "right room"} first.`);
+    return;
+  }
+  progress.needs[need.id] = 0;
+  state.coins += 5;
+  saveState();
+  showToast(`You helped your pet! +5 coins`);
+}
+
+function companionMarkup(place) {
+  if (state.egg && state.followEgg) {
+    const egg = eggForRarity(state.egg.type);
+    return `
+      <div class="${place}-pet companion">
+        <span class="pet-badge">${formatTime(state.egg.studiedSeconds)} / ${formatTime(egg.hatchSeconds)}</span>
+        ${eggSVG(state.egg.type)}
+      </div>
+    `;
+  }
+  if (state.pet) {
+    const level = petLevelFromSeconds(petProgress(state.pet).studiedSeconds);
+    const need = readyNeed(state.pet);
+    return `
+      <div class="${place}-pet companion">
+        <span class="pet-badge">Lv ${level}</span>
+        ${need ? `<button class="need-bubble" data-care="${need.id}">${need.bubble}</button>` : ""}
+        ${petSVG(state.pet)}
+      </div>
+    `;
+  }
+  return "";
+}
+
+function grantPetGifts(petId, level) {
+  const pet = PETS.find((item) => item.id === petId);
+  if (!pet) return "";
+  const progress = petProgress(petId);
+  let message = "";
+  for (let milestone = 24; milestone <= level; milestone += 24) {
+    if (progress.gifts.includes(milestone)) continue;
+    progress.gifts.push(milestone);
+    if (!owns("furniture", pet.gift)) state.owned.furniture.push(pet.gift);
+    message = `${pet.label} reached level ${milestone}! You got a ${pet.giftLabel}.`;
+  }
+  return message;
+}
+
+function hatchActiveEgg() {
+  if (!state.egg) return "";
+  const petId = hatchPetId(state.egg.type);
+  const pet = PETS.find((item) => item.id === petId);
+  if (!owns("pets", petId)) state.owned.pets.push(petId);
+  petProgress(petId);
+  state.lastNeedTick = Date.now();
+  state.pet = petId;
+  state.egg = null;
+  state.followEgg = false;
+  return `Your egg hatched into ${pet.label}!`;
+}
+
+function buyEgg(rarity) {
+  const egg = eggForRarity(rarity);
+  if (state.egg) {
+    showToast("Hatch your current egg first.");
+    return;
+  }
+  if (state.coins < egg.price) {
+    showToast("Not enough coins yet. Keep studying!");
+    return;
+  }
+  state.coins -= egg.price;
+  state.egg = { type: egg.id, studiedSeconds: 0 };
+  state.followEgg = true;
+  saveState();
+  showToast(`You got a ${egg.label}! Study 30 minutes to hatch it.`);
 }
 
 function showToast(message) {
@@ -253,12 +457,13 @@ function creatorScreen(isEdit = false) {
 }
 
 function furnitureLayer() {
-  return state.home.furniture
-    .map((item) => {
+  return currentRoom()
+    .furniture.map((item) => {
       const spec = FURNITURE.find((entry) => entry.id === item.type);
+      if (!spec) return "";
       return `
         <button
-          class="furniture ${selectedFurniture === item.uid ? "selected" : ""} ${item.type === "rug" ? "rug" : ""}"
+          class="furniture ${item.type} ${selectedFurniture === item.uid ? "selected" : ""} ${item.type === "rug" || item.type === "playmat" ? "rug" : ""}"
           data-furniture="${item.uid}"
           style="left:${item.x}%; top:${item.y}%; width:${spec.w}px; height:${spec.h}px;"
           aria-label="${spec.label}"
@@ -268,14 +473,35 @@ function furnitureLayer() {
     .join("");
 }
 
+function carePanel() {
+  if (!state.pet || (state.egg && state.followEgg)) return "";
+  const pet = PETS.find((item) => item.id === state.pet);
+  const needs = petProgress(state.pet).needs;
+  return `
+    <div class="care-panel panel">
+      <p class="label">${pet?.label || "Pet"} needs</p>
+      <div class="row">
+        ${PET_NEEDS.map((need) => {
+          const value = Math.round(needs[need.id] || 0);
+          const ready = value >= 100;
+          return `<button class="chip ${ready ? "on" : ""}" data-care="${need.id}">${need.action}${ready ? " · 5 coins" : ` · ${value}%`}</button>`;
+        }).join("")}
+      </div>
+      <p class="hint">Take care of a full need to earn 5 coins. Bathroom is in the Bathroom, food and water are in the Kitchen.</p>
+    </div>
+  `;
+}
+
 function homeScreen() {
   const ownedFurniture = FURNITURE.filter((item) => owns("furniture", item.id));
+  const room = currentRoom();
+  const roomInfo = ROOMS.find((item) => item.id === state.home.currentRoom) || ROOMS[0];
   return `
     <section class="screen home">
       <header class="topbar">
         <div>
           <p class="eyebrow">Home</p>
-          <h1>${state.look.name || "Friend"}'s room</h1>
+          <h1>${state.look.name || "Friend"}'s ${roomInfo.label.toLowerCase()}</h1>
         </div>
         <div class="top-actions">
           ${coinBadge()}
@@ -283,27 +509,39 @@ function homeScreen() {
           <button class="primary" data-action="study-here">Study here</button>
         </div>
       </header>
-      <div class="room" style="--wall:${wallColor(state.home.wall)}; --floor:${floorColor(state.home.floor)};">
+      <div class="row room-tabs">
+        ${ROOMS.map(
+          (item) =>
+            `<button class="chip ${item.id === state.home.currentRoom ? "on" : ""}" data-room="${item.id}">${item.label}</button>`
+        ).join("")}
+      </div>
+      ${decorate ? "" : carePanel()}
+      <div class="room" style="--wall:${wallColor(room.wall)}; --floor:${floorColor(room.floor)};">
         <div class="room-wall"></div>
         <div class="room-floor"></div>
         ${furnitureLayer()}
-        ${state.pet ? `<div class="room-pet">${petSVG(state.pet)}</div>` : ""}
+        ${companionMarkup("room")}
         <div class="room-character">${characterSVG(state.look, "stand")}</div>
       </div>
+      ${
+        !decorate && room.furniture.some((item) => item.type === "trampoline")
+          ? `<p class="hint center">Tap the trampoline to jump!</p>`
+          : ""
+      }
       ${
         decorate
           ? `<div class="decorate-tray">
               <p class="label">Walls</p>
               <div class="row">${WALLS.map(
                 (item) =>
-                  `<button class="swatch ${item.id === state.home.wall ? "on" : ""} ${owns("walls", item.id) ? "" : "locked"}" data-house="wall" data-id="${item.id}" style="background:${item.color}" title="${
+                  `<button class="swatch ${item.id === room.wall ? "on" : ""} ${owns("walls", item.id) ? "" : "locked"}" data-house="wall" data-id="${item.id}" style="background:${item.color}" title="${
                     owns("walls", item.id) ? item.id : `${item.price} coins`
                   }"></button>`
               ).join("")}</div>
               <p class="label">Floors</p>
               <div class="row">${FLOORS.map(
                 (item) =>
-                  `<button class="swatch ${item.id === state.home.floor ? "on" : ""} ${owns("floors", item.id) ? "" : "locked"}" data-house="floor" data-id="${item.id}" style="background:${item.color}" title="${
+                  `<button class="swatch ${item.id === room.floor ? "on" : ""} ${owns("floors", item.id) ? "" : "locked"}" data-house="floor" data-id="${item.id}" style="background:${item.color}" title="${
                     owns("floors", item.id) ? item.id : `${item.price} coins`
                   }"></button>`
               ).join("")}</div>
@@ -314,7 +552,7 @@ function homeScreen() {
               <p class="hint">Locked colors and new furniture are in the Shop. Drag furniture to move it.</p>
               <button class="ghost" data-action="remove-furniture" ${selectedFurniture ? "" : "disabled"}>Remove selected</button>
             </div>`
-          : `<p class="hint center">Study to earn 10 coins every minute, then shop for hair, clothes, pets, and furniture.</p>`
+          : `<p class="hint center">Walk through your house, care for your pet, then study to earn coins.</p>`
       }
       ${nav()}
     </section>
@@ -439,20 +677,49 @@ function shopScreen() {
       ...ACCESSORIES.filter((item) => item.price > 0).map((item) => shopCard(item, "accessories", "", true)),
     ].join("");
   } else if (state.shopTab === "pets") {
-    body = PETS.map(
-      (item) => `
-        <article class="shop-card">
-          <div class="pet-preview">${petSVG(item.id)}</div>
-          <strong>${item.label}</strong>
-          <p>${owns("pets", item.id) ? "Owned" : `${item.price} coins`}</p>
-          ${
-            owns("pets", item.id)
-              ? `<button class="ghost" data-pet="${item.id}">${state.pet === item.id ? "With you" : "Bring along"}</button>`
-              : `<button class="primary" data-buy="pets" data-id="${item.id}">Buy</button>`
-          }
+    const eggCards = EGGS.map(
+      (egg) => `
+        <article class="shop-card egg-card">
+          <div class="pet-preview">${eggSVG(egg.id)}</div>
+          <strong>${egg.label}</strong>
+          <p>${egg.price} coins · hatch in 30 study min</p>
+          <button class="primary" data-buy-egg="${egg.id}">Buy egg</button>
         </article>
       `
     ).join("");
+    body =
+      `<p class="hint shop-note">New Year drop: New Year eggs can hatch a Golden Unicorn, Party Penguin, 12 Grapes Turtle, or Diamond Bear.</p>` +
+      eggCards +
+      (state.egg
+        ? `<article class="shop-card egg-card">
+            <div class="pet-preview">${eggSVG(state.egg.type)}</div>
+            <strong>Your egg</strong>
+            <p>${formatTime(state.egg.studiedSeconds)} / 30:00</p>
+            <button class="ghost" data-follow-egg>${state.followEgg ? "With you" : "Bring egg along"}</button>
+          </article>`
+        : "") +
+      PETS.map((item) => {
+        const egg = eggForRarity(item.rarity);
+        const owned = owns("pets", item.id);
+        const level = owned ? petLevelFromSeconds(petProgress(item.id).studiedSeconds) : 0;
+        return `
+        <article class="shop-card">
+          <div class="pet-preview">${petSVG(item.id)}</div>
+          <strong>${item.label}</strong>
+          <p>${item.rarity === "newyear" ? "New Year" : item.rarity === "rare" ? "Rare" : "Common"}${
+            owned ? ` · Owned · Lv ${level}` : ` · ${egg.label}`
+          }</p>
+          <div class="row">
+            ${
+              owned
+                ? `<button class="ghost" data-pet="${item.id}">${state.pet === item.id && !state.followEgg ? "With you" : "Bring along"}</button>`
+                : ""
+            }
+            <button class="primary" data-buy-egg="${item.rarity}">Buy ${egg.label}</button>
+          </div>
+        </article>
+      `;
+      }).join("");
   } else if (state.shopTab === "furniture") {
     body = FURNITURE.filter((item) => item.price > 0)
       .map((item) => shopCard(item, "furniture", `<div class="furn-preview">${furnitureSVG(item.id)}</div>`))
@@ -526,7 +793,7 @@ function studyScreen() {
       <div class="study-scene">
         <div class="scene-art"></div>
         <div class="study-desk"></div>
-        ${state.pet ? `<div class="study-pet">${petSVG(state.pet)}</div>` : ""}
+        ${companionMarkup("study")}
         <div class="study-character ${studying ? "studying" : ""}">
           ${characterSVG(state.look, studying ? "study" : "sit")}
         </div>
@@ -578,6 +845,16 @@ function render() {
   }
   app.innerHTML = html + (toast ? `<div class="toast">${toast}</div>` : "");
   bind();
+  startNeedClock();
+}
+
+function startNeedClock() {
+  if (needTimer) return;
+  needTimer = setInterval(() => {
+    if (!state.created) return;
+    const ready = tickNeeds();
+    if (ready && (state.screen === "home" || state.screen === "study")) render();
+  }, 4000);
 }
 
 function buyItem(group, id) {
@@ -668,7 +945,7 @@ function bind() {
         showToast("Buy this color in the Shop first.");
         return;
       }
-      state.home[kind] = id;
+      currentRoom()[kind] = id;
       saveState();
       render();
     });
@@ -686,6 +963,10 @@ function bind() {
     button.addEventListener("click", () => buyItem(button.dataset.buy, button.dataset.id));
   });
 
+  app.querySelectorAll("[data-buy-egg]").forEach((button) => {
+    button.addEventListener("click", () => buyEgg(button.dataset.buyEgg));
+  });
+
   app.querySelectorAll("[data-preview]").forEach((button) => {
     button.addEventListener("click", () => {
       previewItem = { group: button.dataset.preview, id: button.dataset.id };
@@ -700,10 +981,32 @@ function bind() {
 
   app.querySelectorAll("[data-pet]").forEach((button) => {
     button.addEventListener("click", () => {
-      state.pet = state.pet === button.dataset.pet ? "" : button.dataset.pet;
+      const next = state.pet === button.dataset.pet && !state.followEgg ? "" : button.dataset.pet;
+      state.pet = next;
+      if (next) state.followEgg = false;
       saveState();
       render();
     });
+  });
+
+  app.querySelector("[data-follow-egg]")?.addEventListener("click", () => {
+    if (!state.egg) return;
+    state.followEgg = !state.followEgg;
+    saveState();
+    render();
+  });
+
+  app.querySelectorAll("[data-room]").forEach((button) => {
+    button.addEventListener("click", () => {
+      state.home.currentRoom = button.dataset.room;
+      selectedFurniture = null;
+      saveState();
+      render();
+    });
+  });
+
+  app.querySelectorAll("[data-care]").forEach((button) => {
+    button.addEventListener("click", () => careForNeed(button.dataset.care));
   });
 
   const nameInput = app.querySelector("#name-input");
@@ -744,7 +1047,7 @@ function bind() {
 
   app.querySelectorAll("[data-add]").forEach((button) => {
     button.addEventListener("click", () => {
-      state.home.furniture.push({
+      currentRoom().furniture.push({
         uid: `f${Date.now()}`,
         type: button.dataset.add,
         x: 40,
@@ -756,7 +1059,7 @@ function bind() {
   });
 
   app.querySelector("[data-action='remove-furniture']")?.addEventListener("click", () => {
-    state.home.furniture = state.home.furniture.filter((item) => item.uid !== selectedFurniture);
+    currentRoom().furniture = currentRoom().furniture.filter((item) => item.uid !== selectedFurniture);
     selectedFurniture = null;
     saveState();
     render();
@@ -764,10 +1067,15 @@ function bind() {
 
   const room = app.querySelector(".room");
   app.querySelectorAll("[data-furniture]").forEach((piece) => {
+    piece.addEventListener("click", () => {
+      if (decorate) return;
+      const item = currentRoom().furniture.find((entry) => entry.uid === piece.dataset.furniture);
+      if (item?.type === "trampoline") bounceOnTrampoline(item, piece);
+    });
     piece.addEventListener("pointerdown", (event) => {
       if (!decorate) return;
       selectedFurniture = piece.dataset.furniture;
-      const item = state.home.furniture.find((entry) => entry.uid === selectedFurniture);
+      const item = currentRoom().furniture.find((entry) => entry.uid === selectedFurniture);
       const rect = room.getBoundingClientRect();
       drag = {
         uid: item.uid,
@@ -787,7 +1095,7 @@ function bind() {
     room.addEventListener("pointermove", (event) => {
       if (!drag) return;
       const rect = room.getBoundingClientRect();
-      const item = state.home.furniture.find((entry) => entry.uid === drag.uid);
+      const item = currentRoom().furniture.find((entry) => entry.uid === drag.uid);
       item.x = Math.max(0, Math.min(86, ((event.clientX - rect.left - drag.dx) / rect.width) * 100));
       item.y = Math.max(0, Math.min(82, ((event.clientY - rect.top - drag.dy) / rect.height) * 100));
       const node = app.querySelector(`[data-furniture="${item.uid}"]`);
@@ -839,6 +1147,7 @@ function bind() {
     session.interval = setInterval(() => {
       session.remaining -= 1;
       session.studiedSeconds += 1;
+      tickCompanion();
       if (session.studiedSeconds % 60 === 0) {
         state.coins += 10;
         session.coinsEarned += 10;
@@ -873,6 +1182,37 @@ function enterPlace(id) {
   session.coinsEarned = 0;
   saveState();
   render();
+}
+
+function tickCompanion() {
+  if (state.egg && state.followEgg) {
+    state.egg.studiedSeconds += 1;
+    const badge = app.querySelector(".study-pet .pet-badge");
+    const egg = eggForRarity(state.egg.type);
+    if (badge) badge.textContent = `${formatTime(state.egg.studiedSeconds)} / ${formatTime(egg.hatchSeconds)}`;
+    if (state.egg.studiedSeconds >= egg.hatchSeconds) {
+      const message = hatchActiveEgg();
+      saveState();
+      showToast(message);
+    } else if (session.studiedSeconds % 10 === 0) {
+      saveState();
+    }
+    return;
+  }
+  if (!state.pet) return;
+  const progress = petProgress(state.pet);
+  const before = petLevelFromSeconds(progress.studiedSeconds);
+  progress.studiedSeconds += 1;
+  const after = petLevelFromSeconds(progress.studiedSeconds);
+  const badge = app.querySelector(".study-pet .pet-badge");
+  if (badge) badge.textContent = `Lv ${after}`;
+  if (after > before) {
+    const giftMessage = grantPetGifts(state.pet, after);
+    saveState();
+    showToast(giftMessage || `${PETS.find((item) => item.id === state.pet)?.label || "Your pet"} reached level ${after}!`);
+  } else if (session.studiedSeconds % 10 === 0) {
+    saveState();
+  }
 }
 
 function pauseTimer() {

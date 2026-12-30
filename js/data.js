@@ -50,17 +50,16 @@ export const HAIR_STYLES = [
   { id: "short", label: "Short", price: 0 },
   { id: "bob", label: "Bob", price: 0 },
   { id: "puffs", label: "Puffs", price: 0 },
-  { id: "pixie", label: "Pixie", price: 0 },
   { id: "long", label: "Long", price: 0 },
   { id: "bangs", label: "Bangs", price: 0 },
   { id: "bun", label: "Bun", price: 0 },
   { id: "wavy", label: "Wavy", price: 0 },
   { id: "ponytail", label: "Ponytail", price: 0 },
-  { id: "shoulder", label: "Shoulder", price: 0 },
   { id: "pigtails", label: "Pigtails", price: 0 },
-  { id: "curtain", label: "Curtain", price: 0 },
   { id: "layered", label: "Layered", price: 0 },
   { id: "buzz", label: "Buzz", price: 40 },
+  { id: "pixie", label: "Pixie", price: 45 },
+  { id: "shoulder", label: "Shoulder", price: 55 },
   { id: "curly", label: "Curly", price: 60 },
   { id: "sidepony", label: "Side pony", price: 60 },
   { id: "halfup", label: "Half-up", price: 65 },
@@ -102,11 +101,61 @@ export const ACCESSORIES = [
   { id: "hat", label: "Hat", price: 45 },
 ];
 
+export const EGGS = [
+  { id: "common", label: "Common egg", price: 250, hatchSeconds: 30 * 60 },
+  { id: "rare", label: "Rare egg", price: 500, hatchSeconds: 30 * 60 },
+  { id: "newyear", label: "New Year egg", price: 800, hatchSeconds: 30 * 60 },
+];
+
+export const PET_NEEDS = [
+  { id: "hungry", label: "Hungry", bubble: "I'm hungry!", room: "kitchen", action: "Feed", rate: 9 },
+  { id: "thirsty", label: "Thirsty", bubble: "I'm thirsty!", room: "kitchen", action: "Give water", rate: 10 },
+  { id: "bathroom", label: "Bathroom", bubble: "I need to go!", room: "bathroom", action: "Take to bathroom", rate: 8 },
+  { id: "sleepy", label: "Sleepy", bubble: "I'm sleepy!", room: "bedroom", action: "Put to bed", rate: 6 },
+  { id: "play", label: "Play", bubble: "Play with me!", room: "playroom", action: "Play", rate: 7 },
+];
+
+export const ROOMS = [
+  { id: "bedroom", label: "Bedroom" },
+  { id: "living", label: "Living room" },
+  { id: "kitchen", label: "Kitchen" },
+  { id: "bathroom", label: "Bathroom" },
+  { id: "playroom", label: "Playroom" },
+];
+
 export const PETS = [
-  { id: "cat", label: "Mochi Cat", price: 120 },
-  { id: "dog", label: "Bean Pup", price: 120 },
-  { id: "bunny", label: "Cloud Bunny", price: 140 },
-  { id: "frog", label: "Puddle Frog", price: 100 },
+  { id: "cat", label: "Mochi Cat", rarity: "common", gift: "gift-cat", giftLabel: "Yarn basket" },
+  { id: "dog", label: "Bean Pup", rarity: "common", gift: "gift-dog", giftLabel: "Pup bed" },
+  { id: "bunny", label: "Cloud Bunny", rarity: "common", gift: "gift-bunny", giftLabel: "Carrot planter" },
+  { id: "frog", label: "Puddle Frog", rarity: "common", gift: "gift-frog", giftLabel: "Lily pad" },
+  { id: "hamster", label: "Noodle Hamster", rarity: "common", gift: "gift-hamster", giftLabel: "Hamster wheel" },
+  { id: "bird", label: "Sunny Bird", rarity: "common", gift: "gift-bird", giftLabel: "Bird perch" },
+  { id: "turtle", label: "Moss Turtle", rarity: "common", gift: "gift-turtle", giftLabel: "Turtle pond" },
+  { id: "penguin", label: "Pebble Penguin", rarity: "common", gift: "gift-penguin", giftLabel: "Ice slide" },
+  { id: "mouse", label: "Cheese Mouse", rarity: "common", gift: "gift-mouse", giftLabel: "Cheese crate" },
+  { id: "pig", label: "Puddle Pig", rarity: "common", gift: "gift-pig", giftLabel: "Mud puddle" },
+  { id: "sheep", label: "Cloud Sheep", rarity: "common", gift: "gift-sheep", giftLabel: "Wool pouf" },
+  { id: "duck", label: "Pond Duck", rarity: "common", gift: "gift-duck", giftLabel: "Duck tub" },
+  { id: "hedgehog", label: "Berry Hedgehog", rarity: "common", gift: "gift-hedgehog", giftLabel: "Berry bush" },
+  { id: "koala", label: "Sleepy Koala", rarity: "common", gift: "gift-koala", giftLabel: "Eucalyptus tree" },
+  { id: "otter", label: "River Otter", rarity: "common", gift: "gift-otter", giftLabel: "River rock" },
+  { id: "chick", label: "Sunny Chick", rarity: "common", gift: "gift-chick", giftLabel: "Nest basket" },
+  { id: "cow", label: "Moo Cow", rarity: "common", gift: "gift-cow", giftLabel: "Hay bale" },
+  { id: "goat", label: "Hill Goat", rarity: "common", gift: "gift-goat", giftLabel: "Climbing rock" },
+  { id: "fox", label: "Maple Fox", rarity: "rare", gift: "gift-fox", giftLabel: "Maple den" },
+  { id: "unicorn", label: "Star Unicorn", rarity: "rare", gift: "gift-unicorn", giftLabel: "Star stable" },
+  { id: "dragon", label: "Ember Dragon", rarity: "rare", gift: "gift-dragon", giftLabel: "Ember nest" },
+  { id: "panda", label: "Bamboo Panda", rarity: "rare", gift: "gift-panda", giftLabel: "Bamboo grove" },
+  { id: "owl", label: "Night Owl", rarity: "rare", gift: "gift-owl", giftLabel: "Owl hollow" },
+  { id: "axolotl", label: "Pink Axolotl", rarity: "rare", gift: "gift-axolotl", giftLabel: "Glow tank" },
+  { id: "deer", label: "Forest Deer", rarity: "rare", gift: "gift-deer", giftLabel: "Forest stump" },
+  { id: "redpanda", label: "Cinnamon Panda", rarity: "rare", gift: "gift-redpanda", giftLabel: "Cinnamon log" },
+  { id: "phoenix", label: "Glow Phoenix", rarity: "rare", gift: "gift-phoenix", giftLabel: "Phoenix perch" },
+  { id: "wolf", label: "Moon Wolf", rarity: "rare", gift: "gift-wolf", giftLabel: "Moon rock" },
+  { id: "golden-unicorn", label: "Golden Unicorn", rarity: "newyear", gift: "gift-golden-unicorn", giftLabel: "Gold stable" },
+  { id: "party-penguin", label: "Party Penguin", rarity: "newyear", gift: "gift-party-penguin", giftLabel: "Neon dance floor" },
+  { id: "diamond-bear", label: "Diamond Bear", rarity: "newyear", gift: "gift-diamond-bear", giftLabel: "Diamond throne" },
+  { id: "grape-turtle", label: "12 Grapes Turtle", rarity: "newyear", gift: "gift-grape-turtle", giftLabel: "Grape bowl" },
 ];
 
 export const WALLS = [
@@ -140,6 +189,30 @@ export const FURNITURE = [
   { id: "teddy", label: "Teddy", w: 70, h: 80, price: 50 },
   { id: "tv", label: "TV", w: 110, h: 86, price: 90 },
   { id: "beanbag", label: "Beanbag", w: 100, h: 78, price: 60 },
+  { id: "trampoline", label: "Trampoline", w: 150, h: 78, price: 70 },
+  { id: "dresser", label: "Dresser", w: 110, h: 92, price: 55 },
+  { id: "fishtank", label: "Fish tank", w: 100, h: 88, price: 75 },
+  { id: "mirror", label: "Mirror", w: 64, h: 110, price: 0 },
+  { id: "toybox", label: "Toy box", w: 96, h: 72, price: 50 },
+  { id: "clock", label: "Clock", w: 56, h: 72, price: 40 },
+  { id: "nightstand", label: "Nightstand", w: 72, h: 70, price: 40 },
+  { id: "couch", label: "Couch", w: 160, h: 90, price: 0 },
+  { id: "fridge", label: "Fridge", w: 72, h: 120, price: 0 },
+  { id: "stove", label: "Stove", w: 100, h: 86, price: 0 },
+  { id: "table", label: "Table", w: 120, h: 78, price: 0 },
+  { id: "toilet", label: "Toilet", w: 70, h: 88, price: 0 },
+  { id: "sink", label: "Sink", w: 80, h: 78, price: 0 },
+  { id: "tub", label: "Tub", w: 140, h: 78, price: 0 },
+  { id: "playmat", label: "Play mat", w: 150, h: 70, price: 0 },
+  { id: "blocks", label: "Blocks", w: 70, h: 64, price: 0 },
+  ...PETS.map((pet) => ({
+    id: pet.gift,
+    label: pet.giftLabel,
+    w: 78,
+    h: 78,
+    price: 0,
+    gift: true,
+  })),
 ];
 
 export const PLACES = [
@@ -170,7 +243,7 @@ export function defaultOwned() {
     dresses: [],
     accessories: ACCESSORIES.filter((item) => item.price === 0).map((item) => item.id),
     pets: [],
-    furniture: FURNITURE.filter((item) => item.price === 0).map((item) => item.id),
+    furniture: FURNITURE.filter((item) => item.price === 0 && !item.gift).map((item) => item.id),
     walls: WALLS.filter((item) => item.price === 0).map((item) => item.id),
     floors: FLOORS.filter((item) => item.price === 0).map((item) => item.id),
   };
@@ -192,20 +265,72 @@ export function defaultLook() {
   };
 }
 
+export function defaultNeeds() {
+  return { hungry: 20, thirsty: 28, bathroom: 36, sleepy: 12, play: 24 };
+}
+
 export function defaultHome() {
   return {
-    wall: "pink",
-    floor: "oak",
-    furniture: [
-      { uid: "f1", type: "window", x: 62, y: 8 },
-      { uid: "f2", type: "bed", x: 8, y: 48 },
-      { uid: "f3", type: "desk", x: 58, y: 52 },
-      { uid: "f4", type: "chair", x: 70, y: 64 },
-      { uid: "f5", type: "plant", x: 86, y: 50 },
-      { uid: "f6", type: "rug", x: 34, y: 72 },
-      { uid: "f7", type: "lamp", x: 48, y: 42 },
-      { uid: "f8", type: "shelf", x: 4, y: 18 },
-    ],
+    currentRoom: "bedroom",
+    rooms: {
+      bedroom: {
+        wall: "pink",
+        floor: "oak",
+        furniture: [
+          { uid: "f1", type: "window", x: 62, y: 8 },
+          { uid: "f2", type: "bed", x: 8, y: 48 },
+          { uid: "f3", type: "desk", x: 58, y: 52 },
+          { uid: "f4", type: "chair", x: 70, y: 64 },
+          { uid: "f5", type: "plant", x: 86, y: 50 },
+          { uid: "f6", type: "rug", x: 34, y: 72 },
+          { uid: "f7", type: "lamp", x: 48, y: 42 },
+          { uid: "f8", type: "shelf", x: 4, y: 18 },
+        ],
+      },
+      living: {
+        wall: "cream",
+        floor: "oak",
+        furniture: [
+          { uid: "l1", type: "window", x: 64, y: 8 },
+          { uid: "l2", type: "couch", x: 10, y: 52 },
+          { uid: "l3", type: "rug", x: 36, y: 74 },
+          { uid: "l4", type: "lamp", x: 78, y: 40 },
+          { uid: "l5", type: "plant", x: 86, y: 50 },
+        ],
+      },
+      kitchen: {
+        wall: "mint",
+        floor: "sand",
+        furniture: [
+          { uid: "k1", type: "window", x: 62, y: 8 },
+          { uid: "k2", type: "fridge", x: 6, y: 28 },
+          { uid: "k3", type: "stove", x: 28, y: 48 },
+          { uid: "k4", type: "table", x: 58, y: 56 },
+          { uid: "k5", type: "chair", x: 78, y: 64 },
+        ],
+      },
+      bathroom: {
+        wall: "sky",
+        floor: "mintfloor",
+        furniture: [
+          { uid: "b1", type: "tub", x: 8, y: 52 },
+          { uid: "b2", type: "toilet", x: 62, y: 50 },
+          { uid: "b3", type: "sink", x: 40, y: 48 },
+          { uid: "b4", type: "mirror", x: 42, y: 10 },
+        ],
+      },
+      playroom: {
+        wall: "lilac",
+        floor: "oak",
+        furniture: [
+          { uid: "p1", type: "window", x: 64, y: 8 },
+          { uid: "p2", type: "playmat", x: 28, y: 70 },
+          { uid: "p3", type: "blocks", x: 12, y: 58 },
+          { uid: "p4", type: "shelf", x: 6, y: 16 },
+          { uid: "p5", type: "plant", x: 86, y: 50 },
+        ],
+      },
+    },
   };
 }
 
@@ -217,10 +342,36 @@ export function defaultState() {
     home: defaultHome(),
     owned: defaultOwned(),
     pet: "",
+    egg: null,
+    followEgg: false,
+    petProgress: {},
+    lastNeedTick: 0,
     screen: "gender",
     place: "home",
     shopTab: "hair",
   };
+}
+
+export function eggForRarity(rarity) {
+  return EGGS.find((egg) => egg.id === rarity) || EGGS[0];
+}
+
+export function petsByRarity(rarity) {
+  return PETS.filter((pet) => pet.rarity === rarity);
+}
+
+export function hatchPetId(rarity) {
+  if (rarity === "newyear") {
+    if (Math.random() < 0.08) return "diamond-bear";
+    const others = ["golden-unicorn", "party-penguin", "grape-turtle"];
+    return others[Math.floor(Math.random() * others.length)];
+  }
+  const pool = petsByRarity(rarity);
+  return pool[Math.floor(Math.random() * pool.length)].id;
+}
+
+export function petLevelFromSeconds(seconds) {
+  return 1 + Math.floor((seconds || 0) / 3600);
 }
 
 export function wallColor(id) {
