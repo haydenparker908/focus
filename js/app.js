@@ -19,11 +19,11 @@ import {
   defaultState,
   floorColor,
   wallColor,
-} from "./data.js";
-import { characterSVG } from "./character.js";
-import { furnitureSVG } from "./furniture.js";
-import { petSVG } from "./pets.js";
-import { setMusic, stopMusic } from "./audio.js";
+} from "./data.js?v=20261229";
+import { characterSVG } from "./character.js?v=20261229";
+import { furnitureSVG } from "./furniture.js?v=20261229";
+import { petSVG } from "./pets.js?v=20261229";
+import { setMusic, stopMusic } from "./audio.js?v=20261229";
 
 const app = document.querySelector("#app");
 
@@ -32,6 +32,7 @@ let decorate = false;
 let selectedFurniture = null;
 let drag = null;
 let toast = "";
+let previewItem = null;
 let session = {
   running: false,
   remaining: 25 * 60,
@@ -352,16 +353,67 @@ function worldScreen() {
   `;
 }
 
-function shopCard(item, group, preview = "") {
+function previewLook() {
+  const look = { ...state.look };
+  if (!previewItem) return look;
+  if (previewItem.group === "hair") look.hair = previewItem.id;
+  if (previewItem.group === "tops") {
+    look.top = previewItem.id;
+    look.dress = "";
+  }
+  if (previewItem.group === "bottoms") {
+    look.bottom = previewItem.id;
+    look.dress = "";
+  }
+  if (previewItem.group === "dresses") look.dress = previewItem.id;
+  if (previewItem.group === "accessories") look.accessory = previewItem.id;
+  return look;
+}
+
+function previewModal() {
+  if (!previewItem) return "";
+  const catalogs = {
+    hair: HAIR_STYLES,
+    tops: TOPS,
+    bottoms: BOTTOMS,
+    dresses: DRESSES,
+    accessories: ACCESSORIES,
+  };
+  const item = catalogs[previewItem.group].find((entry) => entry.id === previewItem.id);
+  const owned = owns(previewItem.group, previewItem.id);
+  return `
+    <div class="preview-modal">
+      <div class="preview-card panel">
+        <p class="eyebrow">Preview</p>
+        <h2>${item.label}</h2>
+        <div class="preview-wrap">${characterSVG(previewLook(), "stand")}</div>
+        <p class="hint center">${owned ? "You already own this." : `${item.price} coins`}</p>
+        <div class="row">
+          ${
+            owned
+              ? ""
+              : `<button class="primary" data-buy="${previewItem.group}" data-id="${previewItem.id}">Buy</button>`
+          }
+          <button class="ghost" data-close-preview>Close</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function shopCard(item, group, preview = "", canPreview = false) {
   const owned = owns(group, item.id);
   return `
     <article class="shop-card">
       ${preview}
       <strong>${item.label}</strong>
       <p>${owned ? "Owned" : `${item.price} coins`}</p>
-      <button class="${owned ? "ghost" : "primary"}" data-buy="${group}" data-id="${item.id}" ${owned ? "disabled" : ""}>
-        ${owned ? "Owned" : "Buy"}
-      </button>
+      <div class="row">
+        ${canPreview ? `<button class="ghost" data-preview="${group}" data-id="${item.id}">Preview</button>` : ""}
+        <button class="${owned ? "ghost" : "primary"}" data-buy="${group}" data-id="${item.id}" ${owned ? "disabled" : ""}>
+          ${owned ? "Owned" : "Buy"}
+        </button>
+      </div>
     </article>
   `;
 }
@@ -377,14 +429,14 @@ function shopScreen() {
   let body = "";
   if (state.shopTab === "hair") {
     body = HAIR_STYLES.filter((item) => item.price > 0)
-      .map((item) => shopCard(item, "hair"))
+      .map((item) => shopCard(item, "hair", "", true))
       .join("");
   } else if (state.shopTab === "clothes") {
     body = [
-      ...TOPS.filter((item) => item.price > 0).map((item) => shopCard(item, "tops")),
-      ...BOTTOMS.filter((item) => item.price > 0).map((item) => shopCard(item, "bottoms")),
-      ...DRESSES.map((item) => shopCard(item, "dresses")),
-      ...ACCESSORIES.filter((item) => item.price > 0).map((item) => shopCard(item, "accessories")),
+      ...TOPS.filter((item) => item.price > 0).map((item) => shopCard(item, "tops", "", true)),
+      ...BOTTOMS.filter((item) => item.price > 0).map((item) => shopCard(item, "bottoms", "", true)),
+      ...DRESSES.map((item) => shopCard(item, "dresses", "", true)),
+      ...ACCESSORIES.filter((item) => item.price > 0).map((item) => shopCard(item, "accessories", "", true)),
     ].join("");
   } else if (state.shopTab === "pets") {
     body = PETS.map(
@@ -450,6 +502,7 @@ function shopScreen() {
           .join("")}
       </div>
       <div class="shop-grid">${body}</div>
+      ${previewModal()}
       ${nav()}
     </section>
   `;
@@ -547,6 +600,7 @@ function buyItem(group, id) {
   }
   state.coins -= item.price;
   state.owned[group].push(id);
+  previewItem = null;
   if (group === "pets") state.pet = id;
   if (group === "hair") state.look.hair = id;
   if (group === "tops") {
@@ -630,6 +684,18 @@ function bind() {
 
   app.querySelectorAll("[data-buy]").forEach((button) => {
     button.addEventListener("click", () => buyItem(button.dataset.buy, button.dataset.id));
+  });
+
+  app.querySelectorAll("[data-preview]").forEach((button) => {
+    button.addEventListener("click", () => {
+      previewItem = { group: button.dataset.preview, id: button.dataset.id };
+      render();
+    });
+  });
+
+  app.querySelector("[data-close-preview]")?.addEventListener("click", () => {
+    previewItem = null;
+    render();
   });
 
   app.querySelectorAll("[data-pet]").forEach((button) => {

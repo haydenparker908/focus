@@ -164,7 +164,7 @@ h1 {
 .preview-wrap {
   background: #fff;
   border-radius: 28px;
-  min-height: 340px;
+  min-height: 380px;
 }
 
 .character-svg {
@@ -646,6 +646,36 @@ input {
 
 .spread {
   width: 100%;
+}
+
+.preview-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(58, 36, 24, 0.35);
+  display: grid;
+  place-items: center;
+  z-index: 30;
+  padding: 20px;
+}
+
+.preview-card {
+  width: min(420px, 100%);
+  padding: 20px;
+  text-align: center;
+}
+
+.preview-card h2 {
+  font-family: Fredoka, sans-serif;
+  margin: 6px 0 12px;
+}
+
+.preview-card .row {
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.character-svg {
+  overflow: visible;
 }
 
 @keyframes bob {
