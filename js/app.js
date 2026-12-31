@@ -28,11 +28,11 @@ import {
   petLevelFromSeconds,
   wallBackground,
   wallColor,
-} from "./data.js?v=toca45";
-import { characterSVG } from "./character.js?v=toca45";
-import { furnitureSVG } from "./furniture.js?v=toca45";
-import { eggSVG, petSVG } from "./pets.js?v=toca45";
-import { setMusic, stopMusic } from "./audio.js?v=toca45";
+} from "./data.js?v=toca46";
+import { characterSVG } from "./character.js?v=toca46";
+import { furnitureSVG } from "./furniture.js?v=toca46";
+import { eggSVG, petSVG } from "./pets.js?v=toca46";
+import { setMusic, stopMusic } from "./audio.js?v=toca46";
 
 const app = document.querySelector("#app");
 
@@ -191,6 +191,30 @@ function decodeSaveCode(code) {
 function currentSaveCode() {
   persistProgress();
   return encodeSaveCode(localStorage.getItem(SAVE_KEY) || "");
+}
+
+function saveSummary() {
+  const eggText = state.egg
+    ? `${eggForRarity(state.egg.type).label} ${formatTime(state.egg.studiedSeconds)} / 30:00`
+    : "no egg";
+  const petCount = (state.owned.pets || []).length;
+  return `${state.look.name || "Friend"} · ${state.coins} coins · ${eggText} · ${petCount} pets`;
+}
+
+function saveTransferMarkup() {
+  return `<div class="save-transfer">
+    <p class="label">Same account on the other site</p>
+    <p class="hint">This save: ${saveSummary()}</p>
+    <p class="hint">Copy this save, then paste it on the other site to use the same account.</p>
+    <textarea id="save-code" readonly>${currentSaveCode()}</textarea>
+    <div class="row">
+      <button class="primary" data-action="copy-save">Copy save</button>
+    </div>
+    <label>Paste a save from the other site
+      <textarea id="save-paste" placeholder="Paste the copied save here"></textarea>
+    </label>
+    <button class="ghost" data-action="load-save">Load save</button>
+  </div>`;
 }
 
 function applySaveCode(code) {
@@ -468,6 +492,7 @@ function creatorScreen(isEdit = false) {
           </div>
           ${isEdit ? coinBadge() : ""}
         </div>
+        ${isEdit ? saveTransferMarkup() : ""}
         <div class="creator-layout">
           <div class="preview-wrap">${characterSVG(look, "stand")}</div>
           <div class="controls">
@@ -530,22 +555,6 @@ function creatorScreen(isEdit = false) {
             }</button>
           </div>
         </div>
-        ${
-          isEdit
-            ? `<div class="save-transfer">
-                <p class="label">Same account on the other site</p>
-                <p class="hint">The local site and the GitHub site start as separate saves. Copy this save, then paste it on the other site to use the same account.</p>
-                <textarea id="save-code" readonly>${currentSaveCode()}</textarea>
-                <div class="row">
-                  <button class="primary" data-action="copy-save">Copy save</button>
-                </div>
-                <label>Paste a save from the other site
-                  <textarea id="save-paste" placeholder="Paste the copied save here"></textarea>
-                </label>
-                <button class="ghost" data-action="load-save">Load save</button>
-              </div>`
-            : ""
-        }
       </div>
     </section>
   `;

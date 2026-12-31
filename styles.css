@@ -207,15 +207,17 @@ input {
 }
 
 .save-transfer {
-  margin-top: 20px;
-  margin-bottom: 24px;
+  margin: 16px 0 20px;
+  padding: 16px;
   display: grid;
   gap: 10px;
+  background: #fff6d8;
+  border-radius: 22px;
 }
 
 .save-transfer textarea {
   width: 100%;
-  min-height: 88px;
+  min-height: 64px;
   border: 0;
   border-radius: 18px;
   padding: 12px;
