@@ -152,6 +152,7 @@ export const PETS = [
   { id: "redpanda", label: "Cinnamon Panda", rarity: "rare", gift: "gift-redpanda", giftLabel: "Cinnamon log" },
   { id: "phoenix", label: "Glow Phoenix", rarity: "rare", gift: "gift-phoenix", giftLabel: "Phoenix perch" },
   { id: "wolf", label: "Moon Wolf", rarity: "rare", gift: "gift-wolf", giftLabel: "Moon rock" },
+  { id: "mood-monkey", label: "Mood Monkey", rarity: "rare", gift: "gift-mood-monkey", giftLabel: "Mood swing" },
   { id: "golden-unicorn", label: "Golden Unicorn", rarity: "newyear", gift: "gift-golden-unicorn", giftLabel: "Gold stable" },
   { id: "party-penguin", label: "Party Penguin", rarity: "newyear", gift: "gift-party-penguin", giftLabel: "Neon dance floor" },
   { id: "diamond-bear", label: "Diamond Bear", rarity: "newyear", gift: "gift-diamond-bear", giftLabel: "Diamond throne" },
@@ -159,12 +160,90 @@ export const PETS = [
 ];
 
 export const WALLS = [
-  { id: "pink", color: "#FFE8F1", price: 0 },
-  { id: "cream", color: "#FFF3C9", price: 0 },
-  { id: "sky", color: "#DDF6FF", price: 40 },
-  { id: "mint", color: "#E7F8E4", price: 40 },
-  { id: "lilac", color: "#F3E8FF", price: 40 },
-  { id: "peach", color: "#FFE4D6", price: 40 },
+  { id: "pink", label: "Pink", color: "#FFE8F1", price: 0 },
+  { id: "cream", label: "Cream", color: "#FFF3C9", price: 0 },
+  { id: "sky", label: "Sky", color: "#DDF6FF", price: 40 },
+  { id: "mint", label: "Mint", color: "#E7F8E4", price: 40 },
+  { id: "lilac", label: "Lilac", color: "#F3E8FF", price: 40 },
+  { id: "peach", label: "Peach", color: "#FFE4D6", price: 40 },
+  { id: "white", label: "White", color: "#FFFcf7", price: 40 },
+  { id: "coral", label: "Coral", color: "#FFD0C2", price: 45 },
+  { id: "lemon", label: "Lemon", color: "#FFF4B8", price: 45 },
+  { id: "aqua", label: "Aqua", color: "#C9F4F0", price: 45 },
+  { id: "rose", label: "Rose", color: "#F7C6D4", price: 45 },
+  { id: "sage", label: "Sage", color: "#D5E4C8", price: 45 },
+  { id: "navy", label: "Navy", color: "#C9D4EA", price: 50 },
+  { id: "goldwall", label: "Gold", color: "#F6E2A8", price: 50 },
+  { id: "cocoa", label: "Cocoa", color: "#E4CDB8", price: 50 },
+  {
+    id: "dots-pink",
+    label: "Pink dots",
+    color: "#FFE8F1",
+    pattern: "radial-gradient(#FF8FB3 2.2px, transparent 2.6px) 0 0 / 18px 18px, #FFE8F1",
+    price: 55,
+  },
+  {
+    id: "stripes-sky",
+    label: "Sky stripes",
+    color: "#DDF6FF",
+    pattern: "repeating-linear-gradient(90deg, #DDF6FF 0 14px, #F7FCFF 14px 28px)",
+    price: 55,
+  },
+  {
+    id: "gingham-mint",
+    label: "Mint gingham",
+    color: "#E7F8E4",
+    pattern:
+      "linear-gradient(90deg, rgba(123,211,137,0.28) 50%, transparent 50%) 0 0 / 22px 22px, linear-gradient(rgba(123,211,137,0.28) 50%, transparent 50%) 0 0 / 22px 22px, #E7F8E4",
+    price: 60,
+  },
+  {
+    id: "stars-lilac",
+    label: "Lilac stars",
+    color: "#F3E8FF",
+    pattern:
+      "radial-gradient(#C9A0FF 1.6px, transparent 2px) 0 0 / 20px 20px, radial-gradient(#FFD166 1.2px, transparent 1.8px) 10px 10px / 20px 20px, #F3E8FF",
+    price: 60,
+  },
+  {
+    id: "hearts-rose",
+    label: "Rose hearts",
+    color: "#FFE0EA",
+    pattern:
+      "radial-gradient(circle at 6px 7px, #FF6B9D 3px, transparent 3.4px), radial-gradient(circle at 12px 7px, #FF6B9D 3px, transparent 3.4px), radial-gradient(circle at 9px 12px, #FF6B9D 4px, transparent 4.4px), #FFE0EA",
+    price: 65,
+  },
+  {
+    id: "clouds-sky",
+    label: "Clouds",
+    color: "#DDF6FF",
+    pattern:
+      "radial-gradient(ellipse at 18px 16px, #fff 10px, transparent 11px), radial-gradient(ellipse at 30px 18px, #fff 8px, transparent 9px), #DDF6FF",
+    price: 60,
+  },
+  {
+    id: "fire-wall",
+    label: "Fire glow",
+    color: "#FFD2B0",
+    pattern: "radial-gradient(circle at 20% 80%, #FF8A4C 0 18%, transparent 19%), radial-gradient(circle at 80% 20%, #FFD166 0 14%, transparent 15%), linear-gradient(#FFB088, #FFD2B0)",
+    price: 70,
+  },
+  {
+    id: "ice-wall",
+    label: "Ice crystals",
+    color: "#E8F7FF",
+    pattern:
+      "linear-gradient(135deg, transparent 46%, rgba(126,208,255,0.55) 47% 53%, transparent 54%) 0 0 / 24px 24px, linear-gradient(45deg, transparent 46%, rgba(185,243,255,0.7) 47% 53%, transparent 54%) 0 0 / 24px 24px, #E8F7FF",
+    price: 70,
+  },
+  {
+    id: "brick",
+    label: "Brick",
+    color: "#E8B39A",
+    pattern:
+      "linear-gradient(#C9846A 2px, transparent 2px) 0 0 / 28px 16px, linear-gradient(90deg, #C9846A 2px, transparent 2px) 0 0 / 28px 16px, #E8B39A",
+    price: 65,
+  },
 ];
 
 export const FLOORS = [
@@ -205,6 +284,68 @@ export const FURNITURE = [
   { id: "tub", label: "Tub", w: 140, h: 78, price: 0 },
   { id: "playmat", label: "Play mat", w: 150, h: 70, price: 0 },
   { id: "blocks", label: "Blocks", w: 70, h: 64, price: 0 },
+  { id: "piano", label: "Piano", w: 140, h: 92, price: 85 },
+  { id: "guitar", label: "Guitar", w: 56, h: 110, price: 55 },
+  { id: "armchair", label: "Armchair", w: 90, h: 86, price: 60 },
+  { id: "bunkbed", label: "Bunk bed", w: 140, h: 120, price: 95 },
+  { id: "vanity", label: "Vanity", w: 110, h: 100, price: 70 },
+  { id: "globe", label: "Globe", w: 64, h: 80, price: 45 },
+  { id: "telescope", label: "Telescope", w: 80, h: 100, price: 65 },
+  { id: "easel", label: "Easel", w: 80, h: 110, price: 50 },
+  { id: "recordplayer", label: "Record player", w: 90, h: 64, price: 60 },
+  { id: "fruitbowl", label: "Fruit bowl", w: 72, h: 52, price: 35 },
+  { id: "cake", label: "Cake", w: 64, h: 60, price: 40 },
+  { id: "fairylights", label: "Fairy lights", w: 140, h: 40, price: 45 },
+  { id: "hangplant", label: "Hanging plant", w: 60, h: 90, price: 40 },
+  { id: "bookshelf", label: "Bookshelf", w: 100, h: 120, price: 70 },
+  { id: "fire-bed", label: "Fire bed", w: 150, h: 92, price: 90 },
+  { id: "fire-sofa", label: "Fire sofa", w: 160, h: 90, price: 95 },
+  { id: "fire-lamp", label: "Fire lamp", w: 52, h: 110, price: 50 },
+  { id: "fire-rug", label: "Fire rug", w: 160, h: 70, price: 45 },
+  { id: "fire-chair", label: "Fire chair", w: 70, h: 78, price: 55 },
+  { id: "fire-table", label: "Fire table", w: 120, h: 78, price: 60 },
+  { id: "fire-fireplace", label: "Fireplace", w: 110, h: 100, price: 80 },
+  { id: "fire-shelf", label: "Fire shelf", w: 92, h: 120, price: 70 },
+  { id: "ice-bed", label: "Ice bed", w: 150, h: 92, price: 90 },
+  { id: "ice-sofa", label: "Ice sofa", w: 160, h: 90, price: 95 },
+  { id: "ice-lamp", label: "Ice lamp", w: 52, h: 110, price: 50 },
+  { id: "ice-rug", label: "Ice rug", w: 160, h: 70, price: 45 },
+  { id: "ice-chair", label: "Ice chair", w: 70, h: 78, price: 55 },
+  { id: "ice-table", label: "Ice table", w: 120, h: 78, price: 60 },
+  { id: "ice-crystal", label: "Ice crystal", w: 64, h: 90, price: 50 },
+  { id: "ice-shelf", label: "Ice shelf", w: 92, h: 120, price: 70 },
+  { id: "candy-bed", label: "Candy bed", w: 150, h: 92, price: 90 },
+  { id: "candy-sofa", label: "Candy sofa", w: 160, h: 90, price: 95 },
+  { id: "candy-lamp", label: "Candy lamp", w: 52, h: 110, price: 50 },
+  { id: "candy-rug", label: "Candy rug", w: 160, h: 70, price: 45 },
+  { id: "candy-chair", label: "Candy chair", w: 70, h: 78, price: 55 },
+  { id: "candy-table", label: "Candy table", w: 120, h: 78, price: 60 },
+  { id: "candy-shelf", label: "Candy shelf", w: 92, h: 120, price: 70 },
+  { id: "candy-lollipop", label: "Lollipop", w: 50, h: 110, price: 40 },
+  { id: "forest-bed", label: "Forest bed", w: 150, h: 92, price: 90 },
+  { id: "forest-sofa", label: "Forest sofa", w: 160, h: 90, price: 95 },
+  { id: "forest-lamp", label: "Forest lamp", w: 52, h: 110, price: 50 },
+  { id: "forest-rug", label: "Forest rug", w: 160, h: 70, price: 45 },
+  { id: "forest-chair", label: "Forest chair", w: 70, h: 78, price: 55 },
+  { id: "forest-table", label: "Forest table", w: 120, h: 78, price: 60 },
+  { id: "forest-shelf", label: "Forest shelf", w: 92, h: 120, price: 70 },
+  { id: "forest-mushroom", label: "Mushroom", w: 70, h: 80, price: 40 },
+  { id: "space-bed", label: "Space bed", w: 150, h: 92, price: 90 },
+  { id: "space-sofa", label: "Space sofa", w: 160, h: 90, price: 95 },
+  { id: "space-lamp", label: "Moon lamp", w: 52, h: 110, price: 50 },
+  { id: "space-rug", label: "Space rug", w: 160, h: 70, price: 45 },
+  { id: "space-chair", label: "Space chair", w: 70, h: 78, price: 55 },
+  { id: "space-table", label: "Space table", w: 120, h: 78, price: 60 },
+  { id: "space-shelf", label: "Space shelf", w: 92, h: 120, price: 70 },
+  { id: "space-rocket", label: "Rocket", w: 56, h: 110, price: 55 },
+  { id: "ocean-bed", label: "Ocean bed", w: 150, h: 92, price: 90 },
+  { id: "ocean-sofa", label: "Ocean sofa", w: 160, h: 90, price: 95 },
+  { id: "ocean-lamp", label: "Ocean lamp", w: 52, h: 110, price: 50 },
+  { id: "ocean-rug", label: "Ocean rug", w: 160, h: 70, price: 45 },
+  { id: "ocean-chair", label: "Ocean chair", w: 70, h: 78, price: 55 },
+  { id: "ocean-table", label: "Ocean table", w: 120, h: 78, price: 60 },
+  { id: "ocean-shelf", label: "Ocean shelf", w: 92, h: 120, price: 70 },
+  { id: "ocean-shell", label: "Seashell", w: 70, h: 60, price: 40 },
   ...PETS.map((pet) => ({
     id: pet.gift,
     label: pet.giftLabel,
@@ -376,6 +517,11 @@ export function petLevelFromSeconds(seconds) {
 
 export function wallColor(id) {
   return (WALLS.find((item) => item.id === id) || WALLS[0]).color;
+}
+
+export function wallBackground(id) {
+  const wall = WALLS.find((item) => item.id === id) || WALLS[0];
+  return wall.pattern || wall.color;
 }
 
 export function floorColor(id) {

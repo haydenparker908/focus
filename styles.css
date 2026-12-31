@@ -218,7 +218,7 @@ input {
 .room-wall {
   top: 0;
   height: 58%;
-  background: var(--wall);
+  background: var(--wall-bg, var(--wall));
 }
 
 .room-floor {
@@ -642,6 +642,26 @@ input {
 .study-pet svg {
   width: 86px;
   height: auto;
+}
+
+.pet-preview svg,
+.room-pet svg,
+.study-pet svg {
+  filter: drop-shadow(1.4px 0 0 #2b2d42) drop-shadow(-1.4px 0 0 #2b2d42) drop-shadow(0 1.4px 0 #2b2d42)
+    drop-shadow(0 -1.4px 0 #2b2d42);
+}
+
+.mood-monkey image {
+  animation: mood-shift 3.2s linear infinite;
+}
+
+@keyframes mood-shift {
+  from {
+    filter: sepia(1) hue-rotate(0deg) saturate(5);
+  }
+  to {
+    filter: sepia(1) hue-rotate(360deg) saturate(5);
+  }
 }
 
 .room-pet,

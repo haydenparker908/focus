@@ -26,12 +26,13 @@ import {
   floorColor,
   hatchPetId,
   petLevelFromSeconds,
+  wallBackground,
   wallColor,
-} from "./data.js?v=toca23";
-import { characterSVG } from "./character.js?v=toca23";
-import { furnitureSVG } from "./furniture.js?v=toca23";
-import { eggSVG, petSVG } from "./pets.js?v=toca23";
-import { setMusic, stopMusic } from "./audio.js?v=toca23";
+} from "./data.js?v=toca34";
+import { characterSVG } from "./character.js?v=toca34";
+import { furnitureSVG } from "./furniture.js?v=toca34";
+import { eggSVG, petSVG } from "./pets.js?v=toca34";
+import { setMusic, stopMusic } from "./audio.js?v=toca34";
 
 const app = document.querySelector("#app");
 
@@ -463,7 +464,7 @@ function furnitureLayer() {
       if (!spec) return "";
       return `
         <button
-          class="furniture ${item.type} ${selectedFurniture === item.uid ? "selected" : ""} ${item.type === "rug" || item.type === "playmat" ? "rug" : ""}"
+          class="furniture ${item.type} ${selectedFurniture === item.uid ? "selected" : ""} ${item.type === "rug" || item.type === "playmat" || item.type.endsWith("-rug") ? "rug" : ""}"
           data-furniture="${item.uid}"
           style="left:${item.x}%; top:${item.y}%; width:${spec.w}px; height:${spec.h}px;"
           aria-label="${spec.label}"
@@ -516,7 +517,7 @@ function homeScreen() {
         ).join("")}
       </div>
       ${decorate ? "" : carePanel()}
-      <div class="room" style="--wall:${wallColor(room.wall)}; --floor:${floorColor(room.floor)};">
+      <div class="room" style="--wall:${wallColor(room.wall)}; --wall-bg:${wallBackground(room.wall)}; --floor:${floorColor(room.floor)};">
         <div class="room-wall"></div>
         <div class="room-floor"></div>
         ${furnitureLayer()}
@@ -534,8 +535,8 @@ function homeScreen() {
               <p class="label">Walls</p>
               <div class="row">${WALLS.map(
                 (item) =>
-                  `<button class="swatch ${item.id === room.wall ? "on" : ""} ${owns("walls", item.id) ? "" : "locked"}" data-house="wall" data-id="${item.id}" style="background:${item.color}" title="${
-                    owns("walls", item.id) ? item.id : `${item.price} coins`
+                  `<button class="swatch ${item.id === room.wall ? "on" : ""} ${owns("walls", item.id) ? "" : "locked"}" data-house="wall" data-id="${item.id}" style="background:${item.pattern || item.color}" title="${
+                    owns("walls", item.id) ? item.label || item.id : `${item.price} coins`
                   }"></button>`
               ).join("")}</div>
               <p class="label">Floors</p>
@@ -729,8 +730,8 @@ function shopScreen() {
       ...WALLS.filter((item) => item.price > 0).map(
         (item) => `
           <article class="shop-card">
-            <div class="swatch big" style="background:${item.color}"></div>
-            <strong>Wall paint</strong>
+            <div class="swatch big" style="background:${item.pattern || item.color}"></div>
+            <strong>${item.label || "Wall paint"}</strong>
             <p>${owns("walls", item.id) ? "Owned" : `${item.price} coins`}</p>
             <button class="${owns("walls", item.id) ? "ghost" : "primary"}" data-buy="walls" data-id="${item.id}" ${
               owns("walls", item.id) ? "disabled" : ""
