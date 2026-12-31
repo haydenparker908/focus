@@ -490,6 +490,10 @@ export function defaultState() {
     screen: "gender",
     place: "home",
     shopTab: "hair",
+    walk: {
+      home: { x: 38, y: 8, facing: 1 },
+      world: { x: 6, y: 6, facing: 1 },
+    },
   };
 }
 

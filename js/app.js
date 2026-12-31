@@ -28,11 +28,11 @@ import {
   petLevelFromSeconds,
   wallBackground,
   wallColor,
-} from "./data.js?v=toca34";
-import { characterSVG } from "./character.js?v=toca34";
-import { furnitureSVG } from "./furniture.js?v=toca34";
-import { eggSVG, petSVG } from "./pets.js?v=toca34";
-import { setMusic, stopMusic } from "./audio.js?v=toca34";
+} from "./data.js?v=toca41";
+import { characterSVG } from "./character.js?v=toca41";
+import { furnitureSVG } from "./furniture.js?v=toca41";
+import { eggSVG, petSVG } from "./pets.js?v=toca41";
+import { setMusic, stopMusic } from "./audio.js?v=toca41";
 
 const app = document.querySelector("#app");
 
@@ -82,10 +82,37 @@ function loadState() {
       egg: parsed.egg || null,
       lastNeedTick: parsed.lastNeedTick || Date.now(),
       hairPaidV1: true,
+      walk: migrateWalk(parsed.walk, base.walk),
     };
   } catch {
     return defaultState();
   }
+}
+
+function walkNumber(value, fallback) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : fallback;
+}
+
+function migrateWalk(parsedWalk, baseWalk) {
+  const home = { ...baseWalk.home, ...(parsedWalk?.home || {}) };
+  const world = { ...baseWalk.world, ...(parsedWalk?.world || {}) };
+  return {
+    home: {
+      x: clamp(walkNumber(home.x, baseWalk.home.x), 2, 66),
+      y: clamp(walkNumber(home.y, baseWalk.home.y), 2, 22),
+      facing: home.facing < 0 ? -1 : 1,
+    },
+    world: {
+      x: clamp(walkNumber(world.x, baseWalk.world.x), 0, 78),
+      y: clamp(walkNumber(world.y, baseWalk.world.y), 2, 36),
+      facing: world.facing < 0 ? -1 : 1,
+    },
+  };
+}
+
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
 }
 
 function mergeOwned(parsedOwned = {}) {
@@ -106,9 +133,10 @@ function bounceOnTrampoline(item, trampoline) {
   const charRect = character.getBoundingClientRect();
   const left = ((trampRect.left + trampRect.width / 2 - charRect.width / 2 - roomRect.left) / roomRect.width) * 100;
   const bottom = ((roomRect.bottom - (trampRect.top + trampRect.height * 0.42)) / roomRect.height) * 100;
-  character.style.left = `${Math.max(0, Math.min(68, left))}%`;
-  character.style.top = "auto";
-  character.style.bottom = `${Math.max(6, Math.min(42, bottom))}%`;
+  state.walk.home.x = clamp(left, 2, 66);
+  state.walk.home.y = clamp(bottom, 2, 22);
+  applyWalk();
+  saveState();
   character.classList.remove("jumping");
   trampoline.classList.remove("bounce");
   void character.offsetWidth;
@@ -134,6 +162,7 @@ function saveState() {
       screen: state.screen === "gender" || state.screen === "creator" ? "home" : state.screen,
       place: state.place,
       shopTab: state.shopTab,
+      walk: state.walk,
     })
   );
 }
@@ -553,7 +582,7 @@ function homeScreen() {
               <p class="hint">Locked colors and new furniture are in the Shop. Drag furniture to move it.</p>
               <button class="ghost" data-action="remove-furniture" ${selectedFurniture ? "" : "disabled"}>Remove selected</button>
             </div>`
-          : `<p class="hint center">Walk through your house, care for your pet, then study to earn coins.</p>`
+          : `<p class="hint center">Use the arrow keys or WASD to walk. Care for your pet, then study to earn coins.</p>`
       }
       ${nav()}
     </section>
@@ -587,6 +616,7 @@ function worldScreen() {
         ).join("")}
         <div class="map-character">${characterSVG(state.look, "stand")}</div>
       </div>
+      <p class="hint center">Use the arrow keys or WASD to walk around the map.</p>
       ${nav()}
     </section>
   `;
@@ -846,6 +876,7 @@ function render() {
   }
   app.innerHTML = html + (toast ? `<div class="toast">${toast}</div>` : "");
   bind();
+  applyWalk();
   startNeedClock();
 }
 
@@ -1236,5 +1267,136 @@ function finishSession() {
   render();
   alert(`Nice work! Your study session is done. You earned ${earned} coins.`);
 }
+
+const MOVE_KEYS = {
+  ArrowUp: "up",
+  ArrowDown: "down",
+  ArrowLeft: "left",
+  ArrowRight: "right",
+  w: "up",
+  a: "left",
+  s: "down",
+  d: "right",
+  W: "up",
+  A: "left",
+  S: "down",
+  D: "right",
+};
+const heldMoves = new Set();
+let moveFrame = 0;
+let lastMoveAt = 0;
+
+function canWalk() {
+  if (!state.created || previewItem) return false;
+  if (state.screen !== "home" && state.screen !== "world") return false;
+  const active = document.activeElement;
+  return !(active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA"));
+}
+
+function walkSpot() {
+  if (state.screen === "world") {
+    return {
+      el: app.querySelector(".map-character"),
+      pos: state.walk.world,
+      minX: 0,
+      maxX: 78,
+      minY: 2,
+      maxY: 36,
+      speed: 30,
+    };
+  }
+  return {
+    el: app.querySelector(".room-character"),
+    pos: state.walk.home,
+    minX: 2,
+    maxX: 66,
+    minY: 2,
+    maxY: 22,
+    speed: 36,
+  };
+}
+
+function applyWalk() {
+  if (!canWalk() && state.screen !== "home" && state.screen !== "world") return;
+  const spot = walkSpot();
+  if (!spot.el || !spot.pos) return;
+  spot.el.style.left = `${spot.pos.x}%`;
+  spot.el.style.top = "auto";
+  spot.el.style.bottom = `${spot.pos.y}%`;
+  spot.el.classList.toggle("face-left", spot.pos.facing < 0);
+  spot.el.classList.toggle("walking", heldMoves.size > 0 && canWalk());
+  const pet = app.querySelector(".room-pet");
+  if (pet && state.screen === "home") {
+    pet.style.left = `${clamp(spot.pos.x - 16, 0, 72)}%`;
+    pet.style.bottom = `${clamp(spot.pos.y + 2, 2, 36)}%`;
+  }
+}
+
+function stepWalk(dt) {
+  const spot = walkSpot();
+  if (!spot.el || !spot.pos) return;
+  let dx = 0;
+  let dy = 0;
+  if (heldMoves.has("left")) dx -= 1;
+  if (heldMoves.has("right")) dx += 1;
+  if (heldMoves.has("up")) dy += 1;
+  if (heldMoves.has("down")) dy -= 1;
+  if (!dx && !dy) return;
+  if (dx && dy) {
+    dx *= 0.707;
+    dy *= 0.707;
+  }
+  spot.pos.x = clamp(spot.pos.x + dx * spot.speed * dt, spot.minX, spot.maxX);
+  spot.pos.y = clamp(spot.pos.y + dy * spot.speed * dt, spot.minY, spot.maxY);
+  if (dx < 0) spot.pos.facing = -1;
+  if (dx > 0) spot.pos.facing = 1;
+  applyWalk();
+}
+
+function startMoveLoop() {
+  if (moveFrame) return;
+  lastMoveAt = performance.now();
+  const tick = (now) => {
+    moveFrame = 0;
+    if (!heldMoves.size || !canWalk()) {
+      applyWalk();
+      return;
+    }
+    const dt = Math.min(0.05, (now - lastMoveAt) / 1000);
+    lastMoveAt = now;
+    stepWalk(dt);
+    moveFrame = requestAnimationFrame(tick);
+  };
+  moveFrame = requestAnimationFrame(tick);
+}
+
+function moveKey(event) {
+  return MOVE_KEYS[event.key] || MOVE_KEYS[event.code?.replace("Key", "").toLowerCase()];
+}
+
+window.addEventListener("keydown", (event) => {
+  const dir = moveKey(event);
+  if (!dir || !canWalk()) return;
+  event.preventDefault();
+  if (heldMoves.has(dir)) return;
+  heldMoves.add(dir);
+  stepWalk(0.06);
+  startMoveLoop();
+});
+
+window.addEventListener("keyup", (event) => {
+  const dir = moveKey(event);
+  if (!dir) return;
+  heldMoves.delete(dir);
+  if (!heldMoves.size) {
+    applyWalk();
+    if (state.created) saveState();
+  }
+});
+
+window.addEventListener("blur", () => {
+  heldMoves.clear();
+  applyWalk();
+});
 
 render();

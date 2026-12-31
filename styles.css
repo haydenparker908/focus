@@ -164,12 +164,18 @@ h1 {
 .preview-wrap {
   background: #fff;
   border-radius: 28px;
-  min-height: 380px;
+  min-height: 430px;
+  padding-bottom: 28px;
+}
+
+.preview-wrap .character-svg {
+  width: 176px;
 }
 
 .character-svg {
-  width: 228px;
+  width: 210px;
   height: auto;
+  filter: drop-shadow(0 8px 10px rgba(58, 36, 24, 0.16));
 }
 
 .controls label,
@@ -201,7 +207,7 @@ input {
 
 .room {
   position: relative;
-  height: min(48vh, 460px);
+  height: min(68vh, 580px);
   border-radius: 32px;
   overflow: hidden;
   box-shadow: var(--shadow);
@@ -262,11 +268,38 @@ input {
 }
 
 .room-character .character-svg {
-  width: 148px;
+  width: 104px;
 }
 
 .room-character.jumping {
   animation: trampoline-jump 0.72s ease-in-out 3;
+}
+
+.room-character.face-left .character-svg,
+.map-character.face-left .character-svg {
+  transform: scaleX(-1);
+}
+
+.room-character.walking .character-svg,
+.map-character.walking .character-svg {
+  animation: walk-bob 0.28s ease-in-out infinite;
+}
+
+.room-character.face-left.walking .character-svg,
+.map-character.face-left.walking .character-svg {
+  animation: walk-bob-left 0.28s ease-in-out infinite;
+}
+
+@keyframes walk-bob {
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes walk-bob-left {
+  50% {
+    transform: scaleX(-1) translateY(-7px);
+  }
 }
 
 .furniture.trampoline.bounce svg {
@@ -434,7 +467,7 @@ input {
 }
 
 .map-character .character-svg {
-  width: 110px;
+  width: 84px;
 }
 
 .study {
@@ -467,7 +500,7 @@ input {
 
 .study-scene {
   position: relative;
-  height: min(42vh, 380px);
+  height: min(54vh, 480px);
   border-radius: 32px;
   overflow: hidden;
   margin-bottom: 16px;
@@ -520,9 +553,13 @@ input {
 .study-character {
   position: absolute;
   left: 50%;
-  bottom: 18%;
+  bottom: 22%;
   transform: translateX(-50%);
   z-index: 2;
+}
+
+.study-character .character-svg {
+  width: 142px;
 }
 
 .study .bottom-nav {
