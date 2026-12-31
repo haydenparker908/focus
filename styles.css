@@ -802,8 +802,8 @@ input {
 }
 
 .study-pet {
-  left: 18%;
-  bottom: 16%;
+  left: calc(50% - 168px);
+  bottom: 22%;
 }
 
 .swatch.locked {

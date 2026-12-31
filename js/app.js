@@ -28,11 +28,11 @@ import {
   petLevelFromSeconds,
   wallBackground,
   wallColor,
-} from "./data.js?v=toca44";
-import { characterSVG } from "./character.js?v=toca44";
-import { furnitureSVG } from "./furniture.js?v=toca44";
-import { eggSVG, petSVG } from "./pets.js?v=toca44";
-import { setMusic, stopMusic } from "./audio.js?v=toca44";
+} from "./data.js?v=toca45";
+import { characterSVG } from "./character.js?v=toca45";
+import { furnitureSVG } from "./furniture.js?v=toca45";
+import { eggSVG, petSVG } from "./pets.js?v=toca45";
+import { setMusic, stopMusic } from "./audio.js?v=toca45";
 
 const app = document.querySelector("#app");
 
@@ -1470,11 +1470,25 @@ function applyWalk() {
   spot.el.style.bottom = `${spot.pos.y}%`;
   spot.el.classList.toggle("face-left", spot.pos.facing < 0);
   spot.el.classList.toggle("walking", heldMoves.size > 0 && canWalk());
+  placeCompanion();
+}
+
+function placeCompanion() {
+  if (state.screen !== "home") return;
   const pet = app.querySelector(".room-pet");
-  if (pet && state.screen === "home") {
-    pet.style.left = `${clamp(spot.pos.x - 16, 0, 72)}%`;
-    pet.style.bottom = `${clamp(spot.pos.y + 2, 2, 36)}%`;
-  }
+  const character = app.querySelector(".room-character");
+  const room = app.querySelector(".room");
+  if (!pet || !character || !room) return;
+  const roomRect = room.getBoundingClientRect();
+  const charRect = character.getBoundingClientRect();
+  const petWidth = pet.getBoundingClientRect().width || 86;
+  const gap = 4;
+  const leftPx =
+    state.walk.home.facing < 0
+      ? charRect.right - roomRect.left + gap
+      : charRect.left - roomRect.left - petWidth - gap;
+  pet.style.left = `${clamp((leftPx / roomRect.width) * 100, 0, 92)}%`;
+  pet.style.bottom = `${state.walk.home.y}%`;
 }
 
 function stepWalk(dt) {
