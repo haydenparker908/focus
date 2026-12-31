@@ -1,11 +1,11 @@
 const CHARACTER_IMAGES = {
   girl: {
-    stand: "./assets/character-girl-stand.png?v=toca41",
-    sit: "./assets/character-girl-sit.png?v=toca41",
+    stand: "./assets/character-girl-stand.png?v=toca43",
+    sit: "./assets/character-girl-sit.png?v=toca43",
   },
   boy: {
-    stand: "./assets/character-boy-stand.png?v=toca41",
-    sit: "./assets/character-boy-sit.png?v=toca41",
+    stand: "./assets/character-boy-stand.png?v=toca43",
+    sit: "./assets/character-boy-sit.png?v=toca43",
   },
 };
 

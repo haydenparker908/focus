@@ -34,7 +34,7 @@ button {
 }
 
 .screen {
-  padding: 20px 20px 128px;
+  padding: 20px 20px 148px;
 }
 
 .topbar,
@@ -125,6 +125,11 @@ h1 {
   padding: 10px 14px;
   font-weight: 800;
   box-shadow: 0 6px 16px rgba(43, 45, 66, 0.08);
+}
+
+.bottom-nav button {
+  padding: 8px 12px;
+  font-size: 0.92rem;
 }
 
 .chip.on,
@@ -595,11 +600,25 @@ input {
   bottom: 16px;
   transform: translateX(-50%);
   display: flex;
-  gap: 8px;
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: 6px;
+  max-width: calc(100% - 16px);
   padding: 8px;
-  background: rgba(255, 250, 243, 0.92);
+  background: rgba(255, 250, 243, 0.96);
   border-radius: 999px;
   box-shadow: var(--shadow);
+  z-index: 25;
+}
+
+.backpack-panel {
+  padding: 20px;
+  display: grid;
+  gap: 12px;
+}
+
+.backpack-panel .label {
+  margin-top: 8px;
 }
 
 .coins {
@@ -705,6 +724,11 @@ input {
 .study-pet {
   position: absolute;
   z-index: 4;
+  pointer-events: none;
+}
+
+.room-pet svg,
+.study-pet svg {
   pointer-events: none;
 }
 

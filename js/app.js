@@ -28,11 +28,11 @@ import {
   petLevelFromSeconds,
   wallBackground,
   wallColor,
-} from "./data.js?v=toca41";
-import { characterSVG } from "./character.js?v=toca41";
-import { furnitureSVG } from "./furniture.js?v=toca41";
-import { eggSVG, petSVG } from "./pets.js?v=toca41";
-import { setMusic, stopMusic } from "./audio.js?v=toca41";
+} from "./data.js?v=toca43";
+import { characterSVG } from "./character.js?v=toca43";
+import { furnitureSVG } from "./furniture.js?v=toca43";
+import { eggSVG, petSVG } from "./pets.js?v=toca43";
+import { setMusic, stopMusic } from "./audio.js?v=toca43";
 
 const app = document.querySelector("#app");
 
@@ -72,6 +72,8 @@ function loadState() {
     (owned.pets || []).forEach((id) => {
       petProgress[id] = normalizeProgress(petProgress[id]);
     });
+    const egg = parsed.egg || null;
+    const pet = parsed.pet || "";
     return {
       ...base,
       ...parsed,
@@ -79,7 +81,9 @@ function loadState() {
       home: migrateHome(parsed.home, base.home),
       owned,
       petProgress,
-      egg: parsed.egg || null,
+      pet,
+      egg,
+      followEgg: Boolean(egg) && (parsed.followEgg ?? !pet),
       lastNeedTick: parsed.lastNeedTick || Date.now(),
       hairPaidV1: true,
       walk: migrateWalk(parsed.walk, base.walk),
@@ -145,26 +149,35 @@ function bounceOnTrampoline(item, trampoline) {
 }
 
 function saveState() {
-  localStorage.setItem(
-    SAVE_KEY,
-    JSON.stringify({
-      created: state.created,
-      coins: state.coins,
-      look: state.look,
-      home: state.home,
-      owned: state.owned,
-      hairPaidV1: true,
-      pet: state.pet,
-      egg: state.egg,
-      followEgg: state.followEgg,
-      petProgress: state.petProgress,
-      lastNeedTick: state.lastNeedTick || Date.now(),
-      screen: state.screen === "gender" || state.screen === "creator" ? "home" : state.screen,
-      place: state.place,
-      shopTab: state.shopTab,
-      walk: state.walk,
-    })
-  );
+  try {
+    localStorage.setItem(
+      SAVE_KEY,
+      JSON.stringify({
+        created: state.created,
+        coins: state.coins,
+        look: state.look,
+        home: state.home,
+        owned: state.owned,
+        hairPaidV1: true,
+        pet: state.pet,
+        egg: state.egg,
+        followEgg: state.followEgg,
+        petProgress: state.petProgress,
+        lastNeedTick: state.lastNeedTick || Date.now(),
+        screen: state.screen === "gender" || state.screen === "creator" ? "home" : state.screen,
+        place: state.place,
+        shopTab: state.shopTab,
+        walk: state.walk,
+      })
+    );
+  } catch {
+    // Keep playing even if the browser blocks storage for a moment.
+  }
+}
+
+function persistProgress() {
+  if (!state.created && state.screen !== "creator" && state.screen !== "gender") return;
+  saveState();
 }
 
 function placeById(id) {
@@ -175,6 +188,16 @@ function formatTime(total) {
   const m = String(Math.floor(total / 60)).padStart(2, "0");
   const s = String(total % 60).padStart(2, "0");
   return `${m}:${s}`;
+}
+
+function formatStudyDuration(total) {
+  const seconds = Math.max(0, Math.floor(total || 0));
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const rest = seconds % 60;
+  if (hours) return `${hours} hr ${minutes} min`;
+  if (minutes) return `${minutes} min ${rest} sec`;
+  return `${rest} sec`;
 }
 
 function owns(group, id) {
@@ -376,6 +399,7 @@ function nav() {
     <nav class="bottom-nav">
       <button data-go="home" class="${state.screen === "home" ? "on" : ""}">Home</button>
       <button data-go="world" class="${state.screen === "world" ? "on" : ""}">World</button>
+      <button data-go="backpack" class="${state.screen === "backpack" ? "on" : ""}">Backpack</button>
       <button data-go="shop" class="${state.screen === "shop" ? "on" : ""}">Shop</button>
       <button data-go="me" class="${state.screen === "me" ? "on" : ""}">Me</button>
     </nav>
@@ -687,6 +711,55 @@ function shopCard(item, group, preview = "", canPreview = false) {
   `;
 }
 
+function backpackScreen() {
+  const ownedPets = PETS.filter((item) => owns("pets", item.id));
+  const egg = state.egg ? eggForRarity(state.egg.type) : null;
+  const eggCard = state.egg
+    ? `<article class="shop-card egg-card">
+        <div class="pet-preview">${eggSVG(state.egg.type)}</div>
+        <strong>${egg.label}</strong>
+        <p>Hatch time ${formatTime(state.egg.studiedSeconds)} / ${formatTime(egg.hatchSeconds)}</p>
+        <button class="ghost" data-follow-egg>${state.followEgg ? "With you" : "Bring egg along"}</button>
+      </article>`
+    : `<p class="hint">No eggs yet. Buy one in the Shop.</p>`;
+  const petCards = ownedPets.length
+    ? ownedPets
+        .map((item) => {
+          const progress = petProgress(item.id);
+          const level = petLevelFromSeconds(progress.studiedSeconds);
+          const along = state.pet === item.id && !state.followEgg;
+          return `
+            <article class="shop-card">
+              <div class="pet-preview">${petSVG(item.id)}</div>
+              <strong>${item.label}</strong>
+              <p>Level ${level}</p>
+              <p>Studied ${formatStudyDuration(progress.studiedSeconds)}</p>
+              <button class="ghost" data-pet="${item.id}">${along ? "With you" : "Bring along"}</button>
+            </article>
+          `;
+        })
+        .join("")
+    : `<p class="hint">No pets yet. Hatch an egg to fill your backpack.</p>`;
+  return `
+    <section class="screen backpack">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Backpack</p>
+          <h1>Your pets and eggs</h1>
+        </div>
+        ${coinBadge()}
+      </header>
+      <div class="panel backpack-panel">
+        <p class="label">Eggs</p>
+        <div class="shop-grid">${eggCard}</div>
+        <p class="label">Pets</p>
+        <div class="shop-grid">${petCards}</div>
+      </div>
+      ${nav()}
+    </section>
+  `;
+}
+
 function shopScreen() {
   const tabs = [
     ["hair", "Hair"],
@@ -869,6 +942,8 @@ function render() {
     html = worldScreen();
   } else if (state.screen === "shop") {
     html = shopScreen();
+  } else if (state.screen === "backpack") {
+    html = backpackScreen();
   } else if (state.screen === "study") {
     html = studyScreen();
   } else {
@@ -1045,6 +1120,7 @@ function bind() {
   if (nameInput) {
     nameInput.addEventListener("input", () => {
       state.look.name = nameInput.value.trimStart();
+      persistProgress();
     });
   }
 
@@ -1171,6 +1247,7 @@ function bind() {
   app.querySelector("[data-action='toggle-timer']")?.addEventListener("click", async () => {
     if (session.running) {
       pauseTimer();
+      persistProgress();
       render();
       return;
     }
@@ -1183,12 +1260,12 @@ function bind() {
       if (session.studiedSeconds % 60 === 0) {
         state.coins += 10;
         session.coinsEarned += 10;
-        saveState();
         const coins = app.querySelector(".coins");
         if (coins) coins.textContent = `🪙 ${state.coins}`;
         const hint = app.querySelector(".study-panel .hint");
         if (hint) hint.textContent = `Every minute you study earns 10 coins. This session: ${session.coinsEarned}`;
       }
+      persistProgress();
       const timer = app.querySelector(".timer");
       if (timer) timer.textContent = formatTime(session.remaining);
       if (session.remaining <= 0) finishSession();
@@ -1200,6 +1277,7 @@ function bind() {
     stopSession(true);
     session.studiedSeconds = 0;
     session.coinsEarned = 0;
+    persistProgress();
     render();
   });
 }
@@ -1224,10 +1302,8 @@ function tickCompanion() {
     if (badge) badge.textContent = `${formatTime(state.egg.studiedSeconds)} / ${formatTime(egg.hatchSeconds)}`;
     if (state.egg.studiedSeconds >= egg.hatchSeconds) {
       const message = hatchActiveEgg();
-      saveState();
+      persistProgress();
       showToast(message);
-    } else if (session.studiedSeconds % 10 === 0) {
-      saveState();
     }
     return;
   }
@@ -1240,10 +1316,8 @@ function tickCompanion() {
   if (badge) badge.textContent = `Lv ${after}`;
   if (after > before) {
     const giftMessage = grantPetGifts(state.pet, after);
-    saveState();
+    persistProgress();
     showToast(giftMessage || `${PETS.find((item) => item.id === state.pet)?.label || "Your pet"} reached level ${after}!`);
-  } else if (session.studiedSeconds % 10 === 0) {
-    saveState();
   }
 }
 
@@ -1257,6 +1331,7 @@ function stopSession(resetTime) {
   pauseTimer();
   stopMusic();
   if (resetTime) session.remaining = session.total;
+  persistProgress();
 }
 
 function finishSession() {
@@ -1264,6 +1339,7 @@ function finishSession() {
   stopSession(true);
   session.studiedSeconds = 0;
   session.coinsEarned = 0;
+  persistProgress();
   render();
   alert(`Nice work! Your study session is done. You earned ${earned} coins.`);
 }
@@ -1397,6 +1473,13 @@ window.addEventListener("keyup", (event) => {
 window.addEventListener("blur", () => {
   heldMoves.clear();
   applyWalk();
+  persistProgress();
+});
+
+window.addEventListener("pagehide", persistProgress);
+window.addEventListener("beforeunload", persistProgress);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") persistProgress();
 });
 
 render();
