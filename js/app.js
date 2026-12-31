@@ -28,11 +28,11 @@ import {
   petLevelFromSeconds,
   wallBackground,
   wallColor,
-} from "./data.js?v=toca43";
-import { characterSVG } from "./character.js?v=toca43";
-import { furnitureSVG } from "./furniture.js?v=toca43";
-import { eggSVG, petSVG } from "./pets.js?v=toca43";
-import { setMusic, stopMusic } from "./audio.js?v=toca43";
+} from "./data.js?v=toca44";
+import { characterSVG } from "./character.js?v=toca44";
+import { furnitureSVG } from "./furniture.js?v=toca44";
+import { eggSVG, petSVG } from "./pets.js?v=toca44";
+import { setMusic, stopMusic } from "./audio.js?v=toca44";
 
 const app = document.querySelector("#app");
 
@@ -178,6 +178,31 @@ function saveState() {
 function persistProgress() {
   if (!state.created && state.screen !== "creator" && state.screen !== "gender") return;
   saveState();
+}
+
+function encodeSaveCode(raw) {
+  return btoa(unescape(encodeURIComponent(raw)));
+}
+
+function decodeSaveCode(code) {
+  return decodeURIComponent(escape(atob(code.trim())));
+}
+
+function currentSaveCode() {
+  persistProgress();
+  return encodeSaveCode(localStorage.getItem(SAVE_KEY) || "");
+}
+
+function applySaveCode(code) {
+  const raw = decodeSaveCode(code);
+  const parsed = JSON.parse(raw);
+  if (!parsed || typeof parsed !== "object" || !parsed.look) {
+    throw new Error("bad save");
+  }
+  localStorage.setItem(SAVE_KEY, raw);
+  state = loadState();
+  state.screen = "home";
+  persistProgress();
 }
 
 function placeById(id) {
@@ -505,6 +530,22 @@ function creatorScreen(isEdit = false) {
             }</button>
           </div>
         </div>
+        ${
+          isEdit
+            ? `<div class="save-transfer">
+                <p class="label">Same account on the other site</p>
+                <p class="hint">The local site and the GitHub site start as separate saves. Copy this save, then paste it on the other site to use the same account.</p>
+                <textarea id="save-code" readonly>${currentSaveCode()}</textarea>
+                <div class="row">
+                  <button class="primary" data-action="copy-save">Copy save</button>
+                </div>
+                <label>Paste a save from the other site
+                  <textarea id="save-paste" placeholder="Paste the copied save here"></textarea>
+                </label>
+                <button class="ghost" data-action="load-save">Load save</button>
+              </div>`
+            : ""
+        }
       </div>
     </section>
   `;
@@ -1137,6 +1178,34 @@ function bind() {
     state.screen = "home";
     saveState();
     render();
+  });
+
+  app.querySelector("[data-action='copy-save']")?.addEventListener("click", async () => {
+    const code = currentSaveCode();
+    const box = app.querySelector("#save-code");
+    if (box) box.value = code;
+    try {
+      await Promise.race([
+        navigator.clipboard.writeText(code),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("clipboard timeout")), 700)),
+      ]);
+      showToast("Save copied! Paste it on the other site.");
+    } catch {
+      box?.focus();
+      box?.select();
+      const copied = document.execCommand("copy");
+      showToast(copied ? "Save copied! Paste it on the other site." : "Copy the save text, then paste it on the other site.");
+    }
+  });
+
+  app.querySelector("[data-action='load-save']")?.addEventListener("click", () => {
+    const code = app.querySelector("#save-paste")?.value || "";
+    try {
+      applySaveCode(code);
+      showToast("Same account loaded!");
+    } catch {
+      showToast("That save could not be loaded. Copy it again from the other site.");
+    }
   });
 
   app.querySelector("[data-action='toggle-decorate']")?.addEventListener("click", () => {

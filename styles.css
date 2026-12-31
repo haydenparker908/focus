@@ -206,6 +206,24 @@ input {
   box-shadow: inset 0 0 0 2px rgba(43, 45, 66, 0.12);
 }
 
+.save-transfer {
+  margin-top: 20px;
+  margin-bottom: 24px;
+  display: grid;
+  gap: 10px;
+}
+
+.save-transfer textarea {
+  width: 100%;
+  min-height: 88px;
+  border: 0;
+  border-radius: 18px;
+  padding: 12px;
+  resize: vertical;
+  box-shadow: inset 0 0 0 2px #f0e4d8;
+  font: inherit;
+}
+
 .home {
   background: linear-gradient(#ffd6e8, #fff3c9);
 }
