@@ -1,4 +1,5 @@
 export const SAVE_KEY = "stinkystudy-save-v1";
+export const SAVE_BACKUP_KEY = "stinkystudy-save-v1-backup";
 
 export const SKINS = [
   "#FFE8D6",
@@ -494,6 +495,7 @@ export function defaultState() {
       home: { x: 38, y: 8, facing: 1 },
       world: { x: 6, y: 6, facing: 1 },
     },
+    saveRevision: 0,
   };
 }
 

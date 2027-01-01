@@ -13,6 +13,7 @@ import {
   PET_NEEDS,
   PLACES,
   ROOMS,
+  SAVE_BACKUP_KEY,
   SAVE_KEY,
   SKINS,
   TIMER_PRESETS,
@@ -28,15 +29,17 @@ import {
   petLevelFromSeconds,
   wallBackground,
   wallColor,
-} from "./data.js?v=toca46";
-import { characterSVG } from "./character.js?v=toca46";
-import { furnitureSVG } from "./furniture.js?v=toca46";
-import { eggSVG, petSVG } from "./pets.js?v=toca46";
-import { setMusic, stopMusic } from "./audio.js?v=toca46";
+} from "./data.js?v=toca47";
+import { characterSVG } from "./character.js?v=toca47";
+import { furnitureSVG } from "./furniture.js?v=toca47";
+import { eggSVG, petSVG } from "./pets.js?v=toca47";
+import { setMusic, stopMusic } from "./audio.js?v=toca47";
 
 const app = document.querySelector("#app");
 
+let saveRevision = 0;
 let state = loadState();
+saveRevision = Number(state.saveRevision) || 0;
 let decorate = false;
 let selectedFurniture = null;
 let drag = null;
@@ -53,11 +56,24 @@ let session = {
 };
 let needTimer = null;
 
+function parseSave(raw) {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function readStoredSave() {
+  return parseSave(localStorage.getItem(SAVE_KEY)) || parseSave(localStorage.getItem(SAVE_BACKUP_KEY));
+}
+
 function loadState() {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return defaultState();
-    const parsed = JSON.parse(raw);
+    const parsed = readStoredSave();
+    if (!parsed) return defaultState();
     const base = defaultState();
     const owned = mergeOwned(parsed.owned);
     owned.hair = owned.hair.filter((id) => HAIR_STYLES.some((item) => item.id === id));
@@ -87,6 +103,7 @@ function loadState() {
       lastNeedTick: parsed.lastNeedTick || Date.now(),
       hairPaidV1: true,
       walk: migrateWalk(parsed.walk, base.walk),
+      saveRevision: Number(parsed.saveRevision) || 0,
     };
   } catch {
     return defaultState();
@@ -148,28 +165,46 @@ function bounceOnTrampoline(item, trampoline) {
   trampoline.classList.add("bounce");
 }
 
+function adoptStoredSave() {
+  const screen = state.screen;
+  state = loadState();
+  saveRevision = Number(state.saveRevision) || 0;
+  if (state.created && screen && screen !== "gender" && screen !== "creator") {
+    state.screen = screen;
+  }
+}
+
 function saveState() {
   try {
-    localStorage.setItem(
-      SAVE_KEY,
-      JSON.stringify({
-        created: state.created,
-        coins: state.coins,
-        look: state.look,
-        home: state.home,
-        owned: state.owned,
-        hairPaidV1: true,
-        pet: state.pet,
-        egg: state.egg,
-        followEgg: state.followEgg,
-        petProgress: state.petProgress,
-        lastNeedTick: state.lastNeedTick || Date.now(),
-        screen: state.screen === "gender" || state.screen === "creator" ? "home" : state.screen,
-        place: state.place,
-        shopTab: state.shopTab,
-        walk: state.walk,
-      })
-    );
+    const stored = readStoredSave();
+    const storedRevision = Number(stored?.saveRevision) || 0;
+    if (stored && storedRevision > saveRevision) {
+      adoptStoredSave();
+      return;
+    }
+    saveRevision += 1;
+    state.saveRevision = saveRevision;
+    const raw = JSON.stringify({
+      created: state.created,
+      coins: state.coins,
+      look: state.look,
+      home: state.home,
+      owned: state.owned,
+      hairPaidV1: true,
+      pet: state.pet,
+      egg: state.egg,
+      followEgg: state.followEgg,
+      petProgress: state.petProgress,
+      lastNeedTick: state.lastNeedTick || Date.now(),
+      screen: state.screen === "gender" || state.screen === "creator" ? "home" : state.screen,
+      place: state.place,
+      shopTab: state.shopTab,
+      walk: state.walk,
+      saveRevision,
+      savedAt: Date.now(),
+    });
+    localStorage.setItem(SAVE_KEY, raw);
+    localStorage.setItem(SAVE_BACKUP_KEY, raw);
   } catch {
     // Keep playing even if the browser blocks storage for a moment.
   }
@@ -224,7 +259,9 @@ function applySaveCode(code) {
     throw new Error("bad save");
   }
   localStorage.setItem(SAVE_KEY, raw);
+  localStorage.setItem(SAVE_BACKUP_KEY, raw);
   state = loadState();
+  saveRevision = Number(state.saveRevision) || 0;
   state.screen = "home";
   persistProgress();
 }
@@ -387,7 +424,8 @@ function hatchActiveEgg() {
   state.pet = petId;
   state.egg = null;
   state.followEgg = false;
-  return `Your egg hatched into ${pet.label}!`;
+  saveState();
+  return `Your egg hatched into ${pet?.label || "a pet"}!`;
 }
 
 function buyEgg(rarity) {
@@ -1571,7 +1609,26 @@ window.addEventListener("blur", () => {
 window.addEventListener("pagehide", persistProgress);
 window.addEventListener("beforeunload", persistProgress);
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "hidden") persistProgress();
+  if (document.visibilityState === "hidden") {
+    persistProgress();
+    return;
+  }
+  const stored = readStoredSave();
+  if ((Number(stored?.saveRevision) || 0) > saveRevision) {
+    adoptStoredSave();
+    render();
+  } else {
+    persistProgress();
+  }
 });
+window.addEventListener("storage", (event) => {
+  if (event.key !== SAVE_KEY && event.key !== SAVE_BACKUP_KEY) return;
+  const stored = readStoredSave();
+  if ((Number(stored?.saveRevision) || 0) > saveRevision) {
+    adoptStoredSave();
+    if (!session.running) render();
+  }
+});
+setInterval(() => persistProgress(), 4000);
 
 render();
